@@ -47,6 +47,10 @@ final class StageMapContent implements PanelContent {
         nav = null;
     }
 
+    void showPlace(Place place) {
+        if (nav != null) nav.showPlace(place);
+    }
+
     void onPermissionResult(int request, boolean granted) {
         if (nav != null) nav.onPermissionResult(request, granted);
     }

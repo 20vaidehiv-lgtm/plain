@@ -48,6 +48,13 @@ public abstract class FrictionGateActivity extends Activity {
             return;
         }
 
+        if (Skin.cur().stage) {
+            buildStage();
+            UiKit.hideSystemBars(this);
+            startCountdown(waitSeconds());
+            return;
+        }
+
         countdownView = new LinearLayout(this);
         countdownView.setOrientation(LinearLayout.VERTICAL);
         countdownView.setGravity(Gravity.CENTER);
@@ -77,6 +84,17 @@ public abstract class FrictionGateActivity extends Activity {
         startCountdown(waitSeconds());
     }
 
+    private StageGate.Ring ring;
+
+    private void buildStage() {
+        StageGate gate = new StageGate(this);
+        ring = gate.ring(null);
+        gate.title(describeAction());
+        gate.body("Take a moment before this goes through.");
+        countdownText = gate.count();
+        gate.button("Not now", false, this::finish);
+    }
+
     @Override
     public void onWindowFocusChanged(boolean hasFocus) {
         super.onWindowFocusChanged(hasFocus);
@@ -93,7 +111,12 @@ public abstract class FrictionGateActivity extends Activity {
             }
             return;
         }
-        countdownText.setText("Wait " + secondsLeft + "s...");
+        if (ring == null) {
+            countdownText.setText("Wait " + secondsLeft + "s...");
+        } else {
+            countdownText.setText(String.valueOf(secondsLeft));
+            ring.setRemaining(secondsLeft / (float) Math.max(1, waitSeconds()));
+        }
         handler.postDelayed(() -> startCountdown(secondsLeft - 1), 1000);
     }
 

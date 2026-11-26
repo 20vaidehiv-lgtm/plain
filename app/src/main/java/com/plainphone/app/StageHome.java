@@ -5,6 +5,7 @@ import android.content.Context;
 import android.content.Intent;
 import android.content.ServiceConnection;
 import android.content.pm.PackageManager;
+import android.content.pm.ResolveInfo;
 import android.os.Handler;
 import android.os.IBinder;
 import android.os.Looper;
@@ -19,6 +20,7 @@ import android.widget.HorizontalScrollView;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
+import android.widget.Toast;
 
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -33,7 +35,7 @@ import java.util.Map;
  * <p>Views are updated in place. Nothing here rebuilds the screen from an insets or service
  * callback.
  */
-final class StageHome implements DevService.StateListener {
+final class StageHome implements DevService.StateListener, StageLibrary.Host, StageSearch.Host {
 
     /** One open window: its content and its frame. */
     private static final class Window {
@@ -72,6 +74,11 @@ final class StageHome implements DevService.StateListener {
     private final FrameLayout[] slots = new FrameLayout[StageModel.SLOTS];
     private LinearLayout dock;
     private StagePopups popups;
+    /** Holds the app library or search, over the workspace and under the popups. */
+    private FrameLayout overlays;
+    private StageLibrary library;
+    private StageSearch search;
+    private final AppRepository apps;
 
     private boolean started;
     private boolean resumed;
@@ -93,6 +100,7 @@ final class StageHome implements DevService.StateListener {
     StageHome(MainActivity activity) {
         this.activity = activity;
         this.model = StageStore.load(activity);
+        this.apps = new AppRepository(activity);
     }
 
     // ------------------------------------------------------------------ screen
@@ -139,6 +147,8 @@ final class StageHome implements DevService.StateListener {
         dock.setPadding(dp(4), 0, dp(4), 0);
         column.addView(dock, spaced(new LinearLayout.LayoutParams(StageViews.MATCH, dp(70))));
 
+        overlays = new FrameLayout(activity);
+        safe.addView(overlays, match());
         popups = new StagePopups(safe);
         activity.setContentView(root);
     }
@@ -171,7 +181,7 @@ final class StageHome implements DevService.StateListener {
         screenOff = StageViews.roundButton(activity, StageIcon.POWER, "Turn the screen off",
                 () -> ScreenLock.lock(activity));
         bar.addView(screenOff, barButton());
-        bar.addView(StageViews.roundButton(activity, StageIcon.SEARCH, "Search", this::classic), barButton());
+        bar.addView(StageViews.roundButton(activity, StageIcon.SEARCH, "Search", this::openSearch), barButton());
         FrameLayout layout = StageViews.roundButton(activity, StageIcon.LAYOUT_STACK, "Change layout", () -> {
             model.cycleLayout();
             render();
@@ -277,6 +287,7 @@ final class StageHome implements DevService.StateListener {
         Tips.maybeAutoAdvance(activity);
         for (Window w : windows.values()) if (w.shown) w.content.onShow();
         render();   // shows any window not on screen yet
+        loadApps();
         connectShown();
         syncConnections();
         scheduleRotation();
@@ -300,6 +311,7 @@ final class StageHome implements DevService.StateListener {
     }
 
     void destroy() {
+        closeOverlay();
         stop();
         handler.removeCallbacksAndMessages(null);
         for (Window w : windows.values()) {
@@ -313,13 +325,15 @@ final class StageHome implements DevService.StateListener {
     void homePressed() {
         popups.dismiss();
         Sheet.dismissTop(activity);
+        closeOverlay();
         hideKeyboard();
     }
 
     /** Back closes whatever is on top; the home screen itself is the floor. */
     void back() {
         if (popups.dismiss()) return;
-        Sheet.dismissTop(activity);
+        if (Sheet.dismissTop(activity)) return;
+        closeOverlay();
     }
 
     void activityResult(int request, int result, Intent data) {
@@ -329,6 +343,10 @@ final class StageHome implements DevService.StateListener {
     }
 
     void permissionResult(int request, int[] results) {
+        if (search != null && (request == DeviceSearch.REQUEST_FILES || request == DeviceSearch.REQUEST_CONTACTS)) {
+            search.permissionsChanged();
+            return;
+        }
         boolean granted = results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED;
         for (Window w : windows.values()) {
             if (request == RecorderPanel.REQ_MIC && w.content instanceof RecorderPanel) {
@@ -692,29 +710,37 @@ final class StageHome implements DevService.StateListener {
         dock.removeAllViews();
         List<String> entries = StageStore.dock(activity);
         entries.add(StageStore.DOCK_APPS);
+        int size = entries.size() > 6 ? 42 : 46;
         for (String id : entries) {
-            FrameLayout tile;
+            View tile;
             StageKind kind = StageKind.of(id);
-            if (kind != null) {
-                tile = StageViews.tile(activity, kind.top, kind.bottom, kind.icon, 46);
+            if (id.startsWith(StageStore.DOCK_APP)) {
+                tile = dockApp(id.substring(StageStore.DOCK_APP.length()));
+                if (tile == null) continue;   // uninstalled
+            } else if (kind != null) {
+                tile = StageViews.tile(activity, kind.top, kind.bottom, kind.icon, size);
                 tile.setContentDescription(kind.label);
                 tile.setOnClickListener(v -> open(id, -1));
                 tile.setOnLongClickListener(v -> {
-                    if (!model.windows().contains(id)) return false;
-                    showWindowMenu(id);
+                    if (model.windows().contains(id)) showWindowMenu(id);
+                    else showDockMenu(id, kind.label);
                     return true;
                 });
             } else if (StageStore.DOCK_SYNC.equals(id)) {
-                tile = StageViews.tile(activity, 0xFFFFD25A, 0xFFF0A100, StageIcon.SYNC, 46);
+                tile = StageViews.tile(activity, 0xFFFFD25A, 0xFFF0A100, StageIcon.SYNC, size);
                 tile.setContentDescription("Sync folders");
                 tile.setOnClickListener(v -> sync());
+                tile.setOnLongClickListener(v -> {
+                    showDockMenu(id, "Sync folders");
+                    return true;
+                });
             } else {
-                tile = StageViews.tile(activity, 0x66FFFFFF, 0x2EFFFFFF, StageIcon.GRID, 46);
+                tile = StageViews.tile(activity, 0x66FFFFFF, 0x2EFFFFFF, StageIcon.GRID, size);
                 tile.setContentDescription("Apps");
-                tile.setOnClickListener(v -> classic());
+                tile.setOnClickListener(v -> openLibrary());
             }
             FrameLayout cell = new FrameLayout(activity);
-            cell.addView(tile, new FrameLayout.LayoutParams(dp(46), dp(46), Gravity.CENTER));
+            cell.addView(tile, new FrameLayout.LayoutParams(dp(size), dp(size), Gravity.CENTER));
             if (model.windows().contains(id)) {
                 View running = StageViews.dot(activity, 0xFFFFFFFF, 4);
                 FrameLayout.LayoutParams at = new FrameLayout.LayoutParams(dp(4), dp(4),
@@ -854,6 +880,9 @@ final class StageHome implements DevService.StateListener {
             card.action(StageIcon.SERVER, "Move to another computer", null, false,
                     () -> chooseComputer("Move " + info.label + " to", host -> openOn(kind, host, -1)));
         }
+        if (StageStore.dock(activity).contains(kind)) {
+            card.action(StageIcon.GRID, "Remove from dock", null, false, () -> unpin(kind));
+        }
         card.action(StageIcon.CLOSE, "Close window",
                 info == StageKind.SHELL ? "Ends the shell session" : null, true, () -> close(kind));
     }
@@ -869,6 +898,182 @@ final class StageHome implements DevService.StateListener {
         render();
     }
 
+    // ------------------------------------------------------------------ apps and search
+
+    private void loadApps() {
+        new Thread(() -> {
+            List<ResolveInfo> loaded = apps.load();
+            activity.runOnUiThread(() -> {
+                if (activity.isDestroyed()) return;
+                boolean changed = !packages(loaded).equals(packages(apps.all()));
+                apps.set(loaded);
+                if (!changed) return;
+                renderDock();
+                if (library != null) library.render();
+                if (search != null) search.render();
+            });
+        }, "stage-apps").start();
+    }
+
+    private static List<String> packages(List<ResolveInfo> list) {
+        List<String> out = new ArrayList<>();
+        for (ResolveInfo info : list) out.add(info.activityInfo.packageName);
+        return out;
+    }
+
+    private void openLibrary() {
+        closeOverlay();
+        hideKeyboard();
+        library = new StageLibrary(activity, apps, this);
+        showOverlay(library);
+        loadApps();
+    }
+
+    private void openSearch() {
+        closeOverlay();
+        search = new StageSearch(activity, apps, this);
+        showOverlay(search);
+    }
+
+    private void showOverlay(View view) {
+        overlays.addView(view, match());
+        view.setAlpha(0f);
+        view.animate().alpha(1f).setDuration(140).start();
+    }
+
+    @Override public void closeOverlay() {
+        if (library == null && search == null) return;
+        hideKeyboard();
+        if (search != null) search.close();
+        overlays.removeAllViews();
+        library = null;
+        search = null;
+    }
+
+    @Override public void openWindow(StageKind kind) {
+        closeOverlay();
+        open(kind.id, -1);
+    }
+
+    @Override public void openOnComputer(StageKind kind, String hostId) {
+        closeOverlay();
+        openOn(kind.id, hostId, -1);
+    }
+
+    @Override public void showPlace(Place place) {
+        openWindow(StageKind.MAP);
+        Window w = windows.get(StageKind.MAP.id);
+        if (w != null && w.content instanceof StageMapContent) ((StageMapContent) w.content).showPlace(place);
+    }
+
+    @Override public void openSettings() {
+        closeOverlay();
+        settings();
+    }
+
+    @Override public void launchApp(ResolveInfo info) {
+        closeOverlay();
+        StageStore.addRecent(activity, info.activityInfo.packageName);
+        apps.launch(activity, info);
+    }
+
+    @Override public void resultMenu(String heading, List<ResultActions.Option> options) {
+        hideKeyboard();
+        StagePopups.Card card = popups.center(null, heading);
+        for (ResultActions.Option option : options) {
+            card.action(StageIcon.CHEVRON_RIGHT, option.label, option.detail, false, option.run);
+        }
+    }
+
+    @Override public void appMenu(ResolveInfo info) {
+        hideKeyboard();
+        String pkg = info.activityInfo.packageName;
+        CharSequence label = apps.label(info);
+        ImageView face = new ImageView(activity);
+        StageIcons.into(face, pkg);
+        StagePopups.Card card = popups.center(face, label);
+        card.action(StageIcon.CHEVRON_RIGHT, "Open", null, false, () -> launchApp(info));
+
+        String entry = StageStore.DOCK_APP + pkg;
+        if (StageStore.dock(activity).contains(entry)) {
+            card.action(StageIcon.GRID, "Remove from dock", null, false, () -> unpin(entry));
+        } else {
+            card.action(StageIcon.GRID, "Pin to dock", null, false, () -> pin(entry));
+        }
+        if (Config.getFlaggedPackages(activity).contains(pkg)) {
+            // Taking the wait away goes through the same friction as in Settings.
+            card.action(StageIcon.LOCK, "Remove the flag", null, false, () -> activity.startActivity(
+                    new Intent(activity, FlaggedAppChangeActivity.class)
+                            .putExtra("package", pkg).putExtra("label", label.toString())));
+        } else {
+            card.action(StageIcon.LOCK, "Flag, wait " + Config.getWaitSeconds(activity) + " s", null, false, () -> {
+                java.util.Set<String> flagged = Config.getFlaggedPackages(activity);
+                flagged.add(pkg);
+                Config.setFlaggedPackages(activity, flagged);
+                if (library != null) library.render();
+            });
+        }
+        card.action(StageIcon.CLOSE, "Hide from list", "Undo in Settings", false, () -> {
+            java.util.Set<String> hidden = Config.getHiddenPackages(activity);
+            hidden.add(pkg);
+            Config.setHiddenPackages(activity, hidden);
+            loadApps();
+        });
+        // App info and uninstall come from the list every home style offers.
+        for (ResultActions.Option option : apps.options(activity, info, () -> {})) {
+            boolean uninstall = "Uninstall".equals(option.label);
+            if (uninstall || "App info".equals(option.label)) {
+                card.action(uninstall ? StageIcon.CLOSE : StageIcon.CHIP, option.label, null, uninstall, option.run);
+            }
+        }
+    }
+
+    private void showDockMenu(String entry, String label) {
+        hideKeyboard();
+        popups.bottom(label, null).action(StageIcon.GRID, "Remove from dock", null, false, () -> unpin(entry));
+    }
+
+    private void pin(String entry) {
+        List<String> dockEntries = StageStore.dock(activity);
+        if (dockEntries.size() >= StageStore.DOCK_LIMIT) {
+            Toast.makeText(activity, "The dock is full. Hold a dock icon to remove one.", Toast.LENGTH_LONG).show();
+            return;
+        }
+        dockEntries.add(entry);
+        StageStore.setDock(activity, dockEntries);
+        renderDock();
+    }
+
+    private void unpin(String entry) {
+        List<String> dockEntries = StageStore.dock(activity);
+        dockEntries.remove(entry);
+        StageStore.setDock(activity, dockEntries);
+        renderDock();
+    }
+
+    /** The dock tile of a pinned app, or null when it is no longer installed. */
+    private View dockApp(String pkg) {
+        if (activity.getPackageManager().getLaunchIntentForPackage(pkg) == null) return null;
+        ImageView icon = new ImageView(activity);
+        StageIcons.into(icon, pkg);
+        ResolveInfo found = null;
+        for (ResolveInfo candidate : apps.all()) {
+            if (candidate.activityInfo.packageName.equals(pkg)) found = candidate;
+        }
+        ResolveInfo app = found;
+        if (app == null) return icon;   // the list is still loading, or the app is hidden
+        icon.setContentDescription(apps.label(app));
+        icon.setOnClickListener(v -> {
+            if (Lock.APPS.gateActive(activity)) activity.startActivity(Lock.APPS.pinGate(activity));
+            else launchApp(app);
+        });
+        icon.setOnLongClickListener(v -> {
+            appMenu(app);
+            return true;
+        });
+        return icon;
+    }
+
     // ------------------------------------------------------------------ leaving
 
     private void settings() {
@@ -878,12 +1083,6 @@ final class StageHome implements DevService.StateListener {
     private void sync() {
         chooseComputer("Sync folders with", host -> activity.startActivity(
                 new Intent(activity, DevSyncActivity.class).putExtra(DevHostActivity.EXTRA_HOST_ID, host)));
-    }
-
-    /** Step out to the Minimal home list; pressing Home comes back. */
-    private void classic() {
-        HomeSwitch.requestClassic(true);
-        activity.recreate();
     }
 
     private void hideKeyboard() {

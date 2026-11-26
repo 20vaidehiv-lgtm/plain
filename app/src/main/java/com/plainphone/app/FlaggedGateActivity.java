@@ -23,6 +23,9 @@ public class FlaggedGateActivity extends Activity {
     private boolean engineStarted;   // opened by the app watcher, not by a tap in Plain
     private boolean onward;   // opened the app, so accessibility stays as it is
     private boolean over;   // gating a page already on screen underneath, see NoobBackend
+    private StageGate.Ring ring;   // Stage only
+    private TextView count;        // Stage only: the seconds, below the text
+    private TextView unit;         // Stage only
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
@@ -33,6 +36,30 @@ public class FlaggedGateActivity extends Activity {
         generation = ForegroundExtras.gateGeneration();
         engineStarted = getIntent().getBooleanExtra("engine", false);
 
+        if (Skin.cur().stage) buildStage();
+        else buildMinimal();
+        UiKit.hideSystemBars(this);
+
+        long lockoutUntil = Config.isLockoutEnabled(this) ? Config.getLockoutUntil(this, packageName) : 0L;
+        if (lockoutUntil > System.currentTimeMillis()) {
+            showLockout(lockoutUntil);
+        } else {
+            showCountdown(Config.getWaitSeconds(this));
+        }
+    }
+
+    private void buildStage() {
+        StageGate gate = new StageGate(this);
+        ring = gate.ring(packageName);
+        gate.title(label + " is flagged");
+        text = gate.body("You asked to wait before opening it.");
+        count = gate.count();
+        unit = gate.body("seconds");
+        gate.button("Not now", false, this::leave);
+        gate.hint("Flag or unflag apps in Settings, Flagged apps.");
+    }
+
+    private void buildMinimal() {
         Typeface georgia = Fonts.current(this);
 
         LinearLayout root = new LinearLayout(this);
@@ -51,24 +78,18 @@ public class FlaggedGateActivity extends Activity {
         Button close = new Button(this);
         close.setText("Close");
         UiKit.style(this, close);
-        close.setOnClickListener(v -> {
-            if (over || engineStarted) NoobBackend.goHome(this);   // the gated app is right underneath
-            finish();
-        });
+        close.setOnClickListener(v -> leave());
         LinearLayout.LayoutParams closeParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         closeParams.topMargin = 48;
         root.addView(close, closeParams);
 
         setContentView(root);
-        UiKit.hideSystemBars(this);
+    }
 
-        long lockoutUntil = Config.isLockoutEnabled(this) ? Config.getLockoutUntil(this, packageName) : 0L;
-        if (lockoutUntil > System.currentTimeMillis()) {
-            showLockout(lockoutUntil);
-        } else {
-            showCountdown(Config.getWaitSeconds(this));
-        }
+    private void leave() {
+        if (over || engineStarted) NoobBackend.goHome(this);   // the gated app is right underneath
+        finish();
     }
 
     private void showLockout(long lockoutUntil) {
@@ -78,6 +99,11 @@ public class FlaggedGateActivity extends Activity {
             return;
         }
         text.setText("Locked. Try again in " + formatDuration(remaining));
+        if (ring != null) {
+            ring.setRemaining(0f);
+            count.setVisibility(android.view.View.GONE);
+            unit.setVisibility(android.view.View.GONE);
+        }
         pending = () -> showLockout(lockoutUntil);
         handler.postDelayed(pending, 1000);
     }
@@ -87,7 +113,15 @@ public class FlaggedGateActivity extends Activity {
             openApp();
             return;
         }
-        text.setText("Wait " + secondsLeft + "s...");
+        if (ring == null) {
+            text.setText("Wait " + secondsLeft + "s...");
+        } else {
+            text.setText("You asked to wait before opening it.");
+            count.setVisibility(android.view.View.VISIBLE);
+            unit.setVisibility(android.view.View.VISIBLE);
+            count.setText(String.valueOf(secondsLeft));
+            ring.setRemaining(secondsLeft / (float) Math.max(1, Config.getWaitSeconds(this)));
+        }
         pending = () -> showCountdown(secondsLeft - 1);
         handler.postDelayed(pending, 1000);
     }

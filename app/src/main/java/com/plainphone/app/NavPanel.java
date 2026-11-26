@@ -78,6 +78,12 @@ final class NavPanel {
 
     View view() { return root; }
 
+    /** Switch to the map and show one place on it. */
+    void showPlace(Place place) {
+        selectTab(0);
+        mapPanel.focusPlace(place.lat, place.lon);
+    }
+
     MapPanel mapPanel() { return mapPanel; }
 
     private void selectTab(int index) {

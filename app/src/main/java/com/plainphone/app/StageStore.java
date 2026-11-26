@@ -15,6 +15,11 @@ final class StageStore {
     static final String DOCK_SYNC = "sync", DOCK_APPS = "apps";
 
     private static final String DEFAULT_DOCK = "shell,screen,perf,web,sync";
+    /** Prefix of a dock entry that is an installed app. */
+    static final String DOCK_APP = "app:";
+    /** How many entries fit beside the app library tile. */
+    static final int DOCK_LIMIT = 6;
+    private static final int RECENTS = 8;
 
     private StageStore() {}
 
@@ -34,13 +39,28 @@ final class StageStore {
     static List<String> dock(Context c) {
         List<String> out = new ArrayList<>();
         for (String id : Arrays.asList(prefs(c).getString("dock", DEFAULT_DOCK).split(","))) {
-            if (DOCK_SYNC.equals(id) || StageKind.of(id) != null) out.add(id);
+            boolean known = DOCK_SYNC.equals(id) || id.startsWith(DOCK_APP) || StageKind.of(id) != null;
+            if (known && out.size() < DOCK_LIMIT) out.add(id);
         }
         return out;
     }
 
     static void setDock(Context c, List<String> ids) {
         prefs(c).edit().putString("dock", String.join(",", ids)).apply();
+    }
+
+    /** Packages of the apps last opened from Stage, newest first. */
+    static List<String> recents(Context c) {
+        String stored = prefs(c).getString("recents", "");
+        return stored.isEmpty() ? new ArrayList<>() : new ArrayList<>(Arrays.asList(stored.split(",")));
+    }
+
+    static void addRecent(Context c, String packageName) {
+        List<String> list = recents(c);
+        list.remove(packageName);
+        list.add(0, packageName);
+        if (list.size() > RECENTS) list = list.subList(0, RECENTS);
+        prefs(c).edit().putString("recents", String.join(",", list)).apply();
     }
 
     static String lastHost(Context c) {

@@ -58,6 +58,14 @@ class SearchResult {
     /** Never fire this from the keyboard's Go/Enter key — a stray match must not lock the phone. */
     boolean guarded;
 
+    /** An offer to grant access rather than a match. */
+    boolean prompt;
+
+    SearchResult prompt() {
+        this.prompt = true;
+        return this;
+    }
+
     /** Show a leading live-activity dot — used for the "recording in progress" card. */
     boolean liveDot;
 

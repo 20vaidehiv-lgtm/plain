@@ -243,7 +243,7 @@ final class SearchEngine {
 
             SearchResult ask = new SearchResult(SearchResult.Kind.FILE, "Search files on this phone",
                     "Tap to allow access", 0, () -> DeviceSearch.requestFullFileAccess(a));
-            return singleRow(ask);
+            return singleRow(ask.prompt());
         }
 
         List<SearchResult> results = key.equals(deviceKey)
@@ -260,7 +260,7 @@ final class SearchEngine {
 
             results.add(new SearchResult(SearchResult.Kind.FILE,
                     "Search folders and all files", "Tap to allow full file access",
-                    Integer.MAX_VALUE, () -> DeviceSearch.requestAllFilesAccess(a)));
+                    Integer.MAX_VALUE, () -> DeviceSearch.requestAllFilesAccess(a)).prompt());
         }
         return results;
     }
@@ -270,7 +270,8 @@ final class SearchEngine {
         if (!Config.isContentSearchEnabled(a)) return new ArrayList<>();
         if (!FileIndex.canWalk(a)) {
             return singleRow(new SearchResult(SearchResult.Kind.CONTENT, "Search inside files",
-                    "Tap to allow access to your files", 0, () -> DeviceSearch.requestAllFilesAccess(a)));
+                    "Tap to allow access to your files", 0, () -> DeviceSearch.requestAllFilesAccess(a))
+                    .prompt());
         }
         List<SearchResult> results = key.equals(deviceKey) ? new ArrayList<>(deviceContent) : new ArrayList<>();
         if (results.isEmpty() && ContentIndexer.isRunning()) {
@@ -286,7 +287,7 @@ final class SearchEngine {
             return singleRow(new SearchResult(SearchResult.Kind.CONTACT, "Search your contacts",
                     "Tap to allow access", 0, () -> a.requestPermissions(
                     new String[]{android.Manifest.permission.READ_CONTACTS},
-                    DeviceSearch.REQUEST_CONTACTS)));
+                    DeviceSearch.REQUEST_CONTACTS)).prompt());
         }
         return key.equals(deviceKey) ? deviceContacts : new ArrayList<>();
     }

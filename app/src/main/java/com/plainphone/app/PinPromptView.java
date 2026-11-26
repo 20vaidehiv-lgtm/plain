@@ -51,6 +51,7 @@ class PinPromptView extends FrameLayout {
     private final boolean submittable;
     private final boolean showClose;
     private final Listener listener;
+    private final boolean stage;
 
     private final StringBuilder pin = new StringBuilder();
     private LinearLayout root;
@@ -93,7 +94,9 @@ class PinPromptView extends FrameLayout {
         this.maxLen = maxLen;
         this.showClose = showClose;
         this.submittable = submittable;
-        setBackgroundColor(Color.BLACK);
+        stage = Config.getHomeStyle(context) == HomeStyle.STAGE;
+        if (stage) setBackground(StageUi.wallpaper());
+        else setBackgroundColor(Color.BLACK);
 
         if (context instanceof android.app.Activity) {
             android.view.Window window = ((android.app.Activity) context).getWindow();
@@ -128,7 +131,7 @@ class PinPromptView extends FrameLayout {
         builtForOrientation = getResources().getConfiguration().orientation;
         if (root != null) removeView(root);
 
-        Typeface font = Fonts.current(getContext());
+        Typeface font = stage ? StageUi.font(getContext(), 600) : Fonts.current(getContext());
         int keySize = landscape ? 60 : 74;
         int keyMargin = landscape ? 4 : 6;
         int keyTextSize = landscape ? 22 : 26;
@@ -157,7 +160,8 @@ class PinPromptView extends FrameLayout {
         display.setMinWidth(dp(180));
         display.setMinHeight(dp(56));
         display.setPadding(dp(24), dp(12), dp(24), dp(12));
-        display.setBackground(UiKit.rounded(getContext(), Color.BLACK, Color.WHITE, dp(2), UiKit.R_SM));
+        display.setBackground(stage ? StageUi.glass(getContext(), 0x24FFFFFF, 0x47FFFFFF, 16)
+                : UiKit.rounded(getContext(), Color.BLACK, Color.WHITE, dp(2), UiKit.R_SM));
         LinearLayout.LayoutParams displayParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         displayParams.bottomMargin = dp(14);
@@ -357,10 +361,18 @@ class PinPromptView extends FrameLayout {
     private StateListDrawable pressBackground() {
         GradientDrawable pressed = new GradientDrawable();
         pressed.setShape(GradientDrawable.OVAL);
-        pressed.setColor(0xFF262626);   // same soft grey as the list-row pill, see UiKit.pressedFill
+        pressed.setColor(stage ? 0x66FFFFFF : 0xFF262626);   // grey: the list-row pill, see UiKit.pressedFill
         StateListDrawable bg = new StateListDrawable();
         bg.addState(new int[]{android.R.attr.state_pressed}, pressed);
-        bg.addState(new int[]{}, new ColorDrawable(Color.TRANSPARENT));
+        if (stage) {
+            GradientDrawable idle = new GradientDrawable();
+            idle.setShape(GradientDrawable.OVAL);
+            idle.setColor(0x1FFFFFFF);
+            idle.setStroke(Math.max(1, dp(1)), 0x38FFFFFF);
+            bg.addState(new int[]{}, idle);
+        } else {
+            bg.addState(new int[]{}, new ColorDrawable(Color.TRANSPARENT));
+        }
         bg.setEnterFadeDuration(120);
         bg.setExitFadeDuration(120);
         return bg;

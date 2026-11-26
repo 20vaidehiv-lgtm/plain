@@ -47,6 +47,25 @@ final class StagePopups {
         return card;
     }
 
+    /** A dark card in the middle of the screen, led by a picture and a name: the menu of one thing. */
+    Card center(View face, CharSequence name) {
+        Context c = host.getContext();
+        Card card = new Card(c, false);
+        LinearLayout head = new LinearLayout(c);
+        head.setGravity(Gravity.CENTER_VERTICAL);
+        head.setPadding(dp(9), dp(7), dp(9), dp(9));
+        if (face != null) head.addView(face, new LinearLayout.LayoutParams(dp(40), dp(40)));
+        TextView title = StageViews.line(c, name, 15, 0xFFFFFFFF, 700);
+        LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(0, StageViews.WRAP, 1f);
+        if (face != null) tp.leftMargin = dp(11);
+        head.addView(title, tp);
+        card.rows.addView(head);
+        FrameLayout.LayoutParams p = new FrameLayout.LayoutParams(dp(260), StageViews.WRAP, Gravity.CENTER);
+        p.topMargin = p.bottomMargin = dp(16);
+        show(card, p, 0x9E080C1C);
+        return card;
+    }
+
     /** A light card dropping from the menu bar. */
     Card drop(String heading, int topPx) {
         Context c = host.getContext();

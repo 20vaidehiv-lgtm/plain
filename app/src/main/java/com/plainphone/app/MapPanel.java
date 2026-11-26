@@ -220,6 +220,7 @@ final class MapPanel implements MapSearchOverlay.Host {
                 style.addImage("pin-from", PinIconView.toBitmap(pinPx, PIN_FROM_COLOR));
                 style.addImage("pin-to", PinIconView.toBitmap(pinPx, PIN_TO_COLOR));
                 if (hasLocationPermission()) enableLocation(true);
+                applyPendingPlace();   // after the move to the user's own position
             });
         });
     }
@@ -240,6 +241,21 @@ final class MapPanel implements MapSearchOverlay.Host {
         }
         if (!locationEnabled) enableLocation(true);
         else recenterOnLocation();
+    }
+
+    private LatLng pendingPlace;
+
+    /** Pin a place and move there, now or once the style has loaded. */
+    void focusPlace(double lat, double lon) {
+        pendingPlace = new LatLng(lat, lon);
+        applyPendingPlace();
+    }
+
+    private void applyPendingPlace() {
+        if (map == null || style == null || pendingPlace == null) return;
+        showPin("to", pendingPlace);
+        map.animateCamera(CameraUpdateFactory.newLatLngZoom(pendingPlace, 14));
+        pendingPlace = null;
     }
 
     /** Called from MainActivity's onRequestPermissionsResult. */

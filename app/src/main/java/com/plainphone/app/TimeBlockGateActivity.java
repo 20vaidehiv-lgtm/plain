@@ -28,6 +28,29 @@ public class TimeBlockGateActivity extends Activity {
         String name = block != null ? block.name : "a time block";
         String endTime = block != null ? TimeBlockRules.formatEndTime(this, block) : "";
 
+        Runnable override = () -> {
+            Intent intent = new Intent(this, TimeBlockOverridePinActivity.class);
+            intent.putExtra("package", packageName);
+            intent.putExtra("blockId", blockId);
+            onward = true;
+            startActivity(intent);
+            finish();
+        };
+        Runnable close = () -> {
+            if (over) NoobBackend.goHome(this);
+            finish();
+        };
+
+        if (Skin.cur().stage) {
+            StageGate gate = new StageGate(this);
+            gate.ring(packageName).setRemaining(0f);
+            gate.title("Unavailable during " + name);
+            gate.body(endTime.isEmpty() ? "Time block" : "Until " + endTime);
+            gate.button("Close", true, close);
+            gate.button("Override", false, override);
+            return;
+        }
+
         Typeface georgia = Fonts.current(this);
 
         LinearLayout root = new LinearLayout(this);
@@ -44,33 +67,23 @@ public class TimeBlockGateActivity extends Activity {
         text.setText("Unavailable during " + name + " until " + endTime);
         root.addView(text);
 
-        Button override = new Button(this);
-        override.setText("Override");
-        UiKit.style(this, override);
-        override.setOnClickListener(v -> {
-            Intent intent = new Intent(this, TimeBlockOverridePinActivity.class);
-            intent.putExtra("package", packageName);
-            intent.putExtra("blockId", blockId);
-            onward = true;
-            startActivity(intent);
-            finish();
-        });
+        Button overrideButton = new Button(this);
+        overrideButton.setText("Override");
+        UiKit.style(this, overrideButton);
+        overrideButton.setOnClickListener(v -> override.run());
         LinearLayout.LayoutParams overrideParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         overrideParams.topMargin = 48;
-        root.addView(override, overrideParams);
+        root.addView(overrideButton, overrideParams);
 
-        Button close = new Button(this);
-        close.setText("Close");
-        UiKit.style(this, close);
-        close.setOnClickListener(v -> {
-            if (over) NoobBackend.goHome(this);
-            finish();
-        });
+        Button closeButton = new Button(this);
+        closeButton.setText("Close");
+        UiKit.style(this, closeButton);
+        closeButton.setOnClickListener(v -> close.run());
         LinearLayout.LayoutParams closeParams = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         closeParams.topMargin = 24;
-        root.addView(close, closeParams);
+        root.addView(closeButton, closeParams);
 
         setContentView(root);
     }
