@@ -158,7 +158,7 @@ public class RecordingPlayerActivity extends Activity {
         outer.addView(headerBar, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
         View hair = new View(this);
-        hair.setBackgroundColor(0xFF1C1C1C);
+        hair.setBackgroundColor(Skin.cur().hair);
         outer.addView(hair, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, 1));
 

@@ -157,7 +157,7 @@ final class ClipboardPanel extends FrameLayout {
 
         viewer = new LinearLayout(ctx);
         viewer.setOrientation(LinearLayout.VERTICAL);
-        viewer.setBackgroundColor(0xFF0A0A0A);
+        viewer.setBackgroundColor(Skin.pick(0xFF0A0A0A, 0x33000000));
         viewer.setVisibility(GONE);
         viewerImage = new ZoomImageView(ctx);   // pinch to zoom, drag to pan, double-tap to toggle
         FrameLayout stage = new FrameLayout(ctx);

@@ -122,7 +122,7 @@ final class TranslatePanel extends FrameLayout {
 
         picker = new ScrollView(ctx);
         picker.setVerticalScrollBarEnabled(false);
-        picker.setBackgroundColor(0xFF0A0A0A);
+        picker.setBackgroundColor(Skin.pick(0xFF0A0A0A, 0x33000000));
         pickerList = new LinearLayout(ctx);
         pickerList.setOrientation(LinearLayout.VERTICAL);
         picker.addView(pickerList, new ViewGroup.LayoutParams(

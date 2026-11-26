@@ -120,7 +120,7 @@ public class DevSyncRunActivity extends Activity {
         card.addView(head);
 
         LinearLayout track = new LinearLayout(this);
-        track.setBackgroundColor(0xFF1C1C1C);
+        track.setBackgroundColor(Skin.cur().hair);
         LinearLayout.LayoutParams trp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, UiKit.dp(this, 6));
         trp.topMargin = UiKit.dp(this, 12);

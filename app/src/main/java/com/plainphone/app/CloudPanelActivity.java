@@ -52,7 +52,7 @@ public class CloudPanelActivity extends Activity {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         View hair = new View(this);
-        hair.setBackgroundColor(0xFF1C1C1C);
+        hair.setBackgroundColor(Skin.cur().hair);
         root.addView(hair, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 1));
 
         root.addView(body, new LinearLayout.LayoutParams(

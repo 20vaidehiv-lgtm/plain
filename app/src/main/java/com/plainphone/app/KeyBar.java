@@ -82,7 +82,7 @@ final class KeyBar extends LinearLayout {
         this.screenPanel = screenPanel;
         this.listener = listener;
         setOrientation(VERTICAL);
-        setBackgroundColor(0xFF0A0A0A);
+        setBackgroundColor(Skin.pick(0xFF0A0A0A, 0x33000000));
 
         scroller = new BoundedScrollView(ctx);
         scroller.setVerticalScrollBarEnabled(false);

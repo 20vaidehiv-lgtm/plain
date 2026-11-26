@@ -154,7 +154,7 @@ public abstract class StepperActivity extends Activity {
                     LinearLayout.LayoutParams cp = new LinearLayout.LayoutParams(
                             0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
                     View rule = new View(this);
-                    rule.setBackgroundColor(0xFF1C1C1C);
+                    rule.setBackgroundColor(Skin.cur().hair);
                     LinearLayout cellWrap = new LinearLayout(this);
                     cellWrap.setOrientation(LinearLayout.HORIZONTAL);
                     cellWrap.addView(cell, new LinearLayout.LayoutParams(
@@ -173,7 +173,7 @@ public abstract class StepperActivity extends Activity {
                 chipViews[i] = cell;
             }
             View rule = new View(this);
-            rule.setBackgroundColor(0xFF1C1C1C);
+            rule.setBackgroundColor(Skin.cur().hair);
             LinearLayout stripBlock = new LinearLayout(this);
             stripBlock.setOrientation(LinearLayout.VERTICAL);
             stripBlock.addView(strip);

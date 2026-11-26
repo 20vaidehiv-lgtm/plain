@@ -291,7 +291,7 @@ final class ScreenSurface extends LinearLayout {
     private LinearLayout buildKeyColumn() {
         LinearLayout col = new LinearLayout(getContext());
         col.setOrientation(VERTICAL);
-        col.setBackgroundColor(0xFF0A0A0A);
+        col.setBackgroundColor(Skin.pick(0xFF0A0A0A, 0x33000000));
         LinearLayout row = new LinearLayout(getContext());
         row.setOrientation(HORIZONTAL);
         row.addView(mouseKey("L", () -> screen.padClick("l")));

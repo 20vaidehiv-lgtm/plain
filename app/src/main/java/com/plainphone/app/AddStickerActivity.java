@@ -246,7 +246,7 @@ public class AddStickerActivity extends Activity implements StickerCanvasView.Li
         // save
         saveHost = new LinearLayout(this);
         saveHost.setOrientation(LinearLayout.VERTICAL);
-        saveHost.setBackgroundColor(0xFF0A0A0A);
+        saveHost.setBackgroundColor(Skin.pick(0xFF0A0A0A, 0x33000000));
         root.addView(saveHost, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         refreshSave();
         onSelect(null);

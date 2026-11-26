@@ -40,11 +40,22 @@ class UiKit {
     /** A filled, optionally stroked rounded rect. {@code strokePx} is raw pixels
      *  (as the app's older GradientDrawables used); {@code radiusDp} is scaled. */
     static GradientDrawable rounded(Context c, int fill, int strokeColor, float strokePx, float radiusDp) {
+        if (Skin.cur().stage) {
+            // The near-black boxes and grey edges of the Minimal look become frosted ones.
+            if (isNearBlack(fill)) fill = Skin.cur().card;
+            if (strokeColor == 0xFF2C2C2C || strokeColor == 0xFF262626 || strokeColor == 0xFF1C1C1C) {
+                strokeColor = Skin.cur().outline;
+            }
+        }
         GradientDrawable g = new GradientDrawable();
         g.setColor(fill);
         if (strokePx > 0) g.setStroke(Math.round(strokePx), strokeColor);
         g.setCornerRadius(dp(c, radiusDp));
         return g;
+    }
+
+    private static boolean isNearBlack(int colour) {
+        return colour == 0xFF000000 || colour == 0xFF0A0A0A || colour == 0xFF0B0B0B || colour == 0xFF161616;
     }
 
     /** Normal + pressed rounded fills, for a tappable control. */
@@ -217,7 +228,7 @@ class UiKit {
         bar.setPadding(dp(a, 12), 0, 0, 0);
         bar.addView(StageViews.roundButton(a, StageIcon.CHEVRON_LEFT, "Back", a::onBackPressed),
                 new android.widget.LinearLayout.LayoutParams(dp(a, 36), dp(a, 36)));
-        android.widget.TextView t = StageViews.line(a, title, 21, Skin.cur().ink, 800);
+        android.widget.TextView t = StageViews.line(a, title, trailing == null ? 21 : 18, Skin.cur().ink, 800);
         t.setPadding(dp(a, 12), 0, dp(a, 16), 0);
         // Screens that retitle themselves find the title as the second child.
         bar.addView(t, new android.widget.LinearLayout.LayoutParams(

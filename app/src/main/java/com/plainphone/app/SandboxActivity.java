@@ -193,7 +193,13 @@ public class SandboxActivity extends Activity {
         sp.topMargin = dp(10);
         root.addView(scroll, sp);
 
-        UiKit.screen(this, "Sandbox", root, actions);
+        if (Skin.cur().stage) {
+            // Five actions leave no room for the title: they take a row of their own.
+            root.addView(actions, 0);
+            UiKit.screen(this, "Sandbox", root);
+        } else {
+            UiKit.screen(this, "Sandbox", root, actions);
+        }
         scheduleLint();
     }
 

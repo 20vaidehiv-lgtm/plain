@@ -50,7 +50,7 @@ final class NotesPanel extends PluginPanel implements StageLight {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         View hair = new View(ctx);
-        hair.setBackgroundColor(0xFF1C1C1C);
+        hair.setBackgroundColor(Skin.cur().hair);
         editor.addView(hair, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 1));
 
         body = new EditText(ctx);

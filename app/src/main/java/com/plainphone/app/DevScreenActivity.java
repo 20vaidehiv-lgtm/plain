@@ -59,7 +59,7 @@ public class DevScreenActivity extends Activity implements DevService.StateListe
         root.addView(head, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         View hair = new View(this);
-        hair.setBackgroundColor(0xFF1C1C1C);
+        hair.setBackgroundColor(Skin.cur().hair);
         root.addView(hair, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 1));
         root.addView(surface, new LinearLayout.LayoutParams(

@@ -61,7 +61,7 @@ public class VaultTextViewerActivity extends Activity {
         bar.addView(saveButton);
         column.addView(bar);
         View hair = new View(this);
-        hair.setBackgroundColor(0xFF1C1C1C);
+        hair.setBackgroundColor(Skin.cur().hair);
         column.addView(hair, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, 1));
 

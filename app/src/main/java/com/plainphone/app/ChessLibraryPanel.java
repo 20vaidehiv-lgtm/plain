@@ -645,7 +645,7 @@ final class ChessLibraryPanel {
         LinearLayout bar = new LinearLayout(host);
         bar.setOrientation(LinearLayout.HORIZONTAL);
         bar.setGravity(Gravity.CENTER_VERTICAL);
-        bar.setBackgroundColor(0xFF0A0A0A);
+        bar.setBackgroundColor(Skin.pick(0xFF0A0A0A, 0x33000000));
         bar.setPadding(UiKit.dp(host, 20), UiKit.dp(host, 12), UiKit.dp(host, 20), UiKit.dp(host, 12));
 
         selectCountLabel = text(14, Color.WHITE);
@@ -789,7 +789,7 @@ final class ChessLibraryPanel {
         LinearLayout row = new LinearLayout(host);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setBackgroundColor(0xFF1C1C1C);
+        row.setBackgroundColor(Skin.cur().hair);
         row.setPadding(UiKit.dp(host, 20), UiKit.dp(host, 14), UiKit.dp(host, 20), UiKit.dp(host, 14));
 
         ImageView chevron = new ImageView(host);

@@ -740,7 +740,7 @@ public class DevSyncAddActivity extends Activity {
 
     private View hairline() {
         View v = new View(this);
-        v.setBackgroundColor(0xFF1C1C1C);
+        v.setBackgroundColor(Skin.cur().hair);
         v.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 1));
         return v;
     }

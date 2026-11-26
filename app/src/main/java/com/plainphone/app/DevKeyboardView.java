@@ -122,7 +122,7 @@ final class DevKeyboardView extends View {
     DevKeyboardView(Context ctx, Listener listener) {
         super(ctx);
         this.listener = listener;
-        setBackgroundColor(0xFF0A0A0A);
+        setBackgroundColor(Skin.pick(0xFF0A0A0A, 0x33000000));
         text.setTypeface(Fonts.cascadiaMono(ctx));
         text.setTextAlign(Paint.Align.CENTER);
         hint.setTypeface(Fonts.cascadiaMono(ctx));

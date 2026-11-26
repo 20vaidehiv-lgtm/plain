@@ -630,7 +630,7 @@ final class ChessPuzzlesPanel {
         }), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         // 2 raw px — same width as toolGroup's own 2f-stroke border above.
         View divider = new View(host);
-        divider.setBackgroundColor(0xFF1C1C1C);
+        divider.setBackgroundColor(Skin.cur().hair);
         toolGroup.addView(divider, new LinearLayout.LayoutParams(2, ViewGroup.LayoutParams.MATCH_PARENT));
         toolGroup.addView(toolButton("Retry", v -> loadCurrentPuzzle()), new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         content.addView(toolGroup, toolLp);

@@ -77,7 +77,11 @@ public class HomeStyleActivity extends Activity {
         screen.setPadding(dp(14), dp(14), dp(14), dp(14));
         FrameLayout frame = new FrameLayout(this);
         frame.setPadding(dp(3), dp(3), dp(3), dp(3));
-        frame.setBackground(UiKit.rounded(this, 0xFF000000, 0xFF787880, dp(3), 22));
+        GradientDrawable body = new GradientDrawable();
+        body.setColor(0xFF000000);   // black in either style: it is a drawing of a phone
+        body.setStroke(dp(3), 0xFF787880);
+        body.setCornerRadius(dp(22));
+        frame.setBackground(body);
         UiKit.clipRounded(this, frame, 22);
 
         if (style == HomeStyle.STAGE) {

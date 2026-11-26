@@ -481,7 +481,7 @@ final class ProcSurface extends LinearLayout {
 
     private View rule() {
         View v = new View(ctx);
-        v.setBackgroundColor(0xFF1C1C1C);
+        v.setBackgroundColor(Skin.cur().hair);
         v.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 1));
         return v;
     }
