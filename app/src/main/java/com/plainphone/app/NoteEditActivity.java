@@ -101,10 +101,71 @@ public class NoteEditActivity extends Activity {
         root.addView(footer, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
 
+        if (Skin.cur().stage) layoutForStage(root, divider, footer);
         UiKit.screen(this, "Note", root);
 
         titleInput.addTextChangedListener(new SaveWatcher());
         bodyInput.addTextChangedListener(new SaveWatcher());
+    }
+
+    /** Stage: the title on glass, the text on a pale sheet, and the actions as buttons below. */
+    private void layoutForStage(LinearLayout root, View divider, LinearLayout footer) {
+        int gap = UiKit.dp(this, 12);
+        root.removeView(divider);
+        root.removeView(footer);
+
+        titleInput.setTypeface(StageUi.font(this, 800));
+        titleInput.setTextSize(18);
+        titleInput.setBackground(StageUi.glass(this, Skin.STAGE.card, Skin.STAGE.outline, 15));
+        titleInput.setPadding(gap + 4, gap, gap + 4, gap);
+        margins(titleInput, gap, 0, gap);
+
+        bodyInput.setTextColor(StagePalette.LIGHT.ink);
+        bodyInput.setHintTextColor(StagePalette.LIGHT.dim);
+        bodyInput.setTextSize(15.5f);
+        bodyInput.setBackground(StageUi.glass(this, 0xEBF4F5FB, 0x40FFFFFF, 15));
+        bodyInput.setPadding(gap + 4, gap, gap + 4, gap);
+        margins(bodyInput, gap, UiKit.dp(this, 8), gap);
+
+        editedLabel = new TextView(this);
+        editedLabel.setTextColor(Skin.cur().dim);
+        editedLabel.setTextSize(12);
+        editedLabel.setTypeface(StageUi.font(this, 500));
+        editedLabel.setPadding(gap + 4, UiKit.dp(this, 8), gap, UiKit.dp(this, 8));
+        root.addView(editedLabel);
+
+        LinearLayout actions = new LinearLayout(this);
+        actions.setPadding(gap - UiKit.dp(this, 4), 0, gap - UiKit.dp(this, 4), gap);
+        stageAction(actions, "Export", false, this::startExport);
+        if (Notes.vaultReady(this)) stageAction(actions, "Move to vault", false, this::moveToVault);
+        stageAction(actions, "Delete", true, () -> Notes.confirmDelete(this, currentNote(), this::finish));
+        root.addView(actions);
+    }
+
+    private static void margins(View v, int side, int top, int right) {
+        LinearLayout.LayoutParams p = (LinearLayout.LayoutParams) v.getLayoutParams();
+        p.setMargins(side, top, right, 0);
+    }
+
+    private void stageAction(LinearLayout row, String label, boolean destructive, Runnable run) {
+        TextView b = StageViews.text(this, label, 13.5f, destructive ? 0xFFFF8A8A : 0xFFFFFFFF, 700);
+        b.setGravity(Gravity.CENTER);
+        b.setBackground(StageViews.pressable(this, StageViews.GLASS, StageViews.GLASS_EDGE, 13));
+        b.setOnClickListener(v -> run.run());
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, UiKit.dp(this, 42), 1f);
+        p.leftMargin = p.rightMargin = UiKit.dp(this, 4);
+        row.addView(b, p);
+    }
+
+    private void moveToVault() {
+        Note note = currentNote();
+        if (note == null) return;
+        if (Notes.moveToVault(this, note)) {
+            Toast.makeText(this, "Moved to the vault", Toast.LENGTH_SHORT).show();
+            finish();
+        } else {
+            Toast.makeText(this, "Could not move it. Unlock the vault and try again.", Toast.LENGTH_LONG).show();
+        }
     }
 
     private TextView footerAction(Typeface font, String label, int leftPad, View.OnClickListener l) {
