@@ -17,7 +17,7 @@ import android.widget.TextView;
 import java.util.List;
 
 /** A notes window: the note list (home-section style) with an inline editor. */
-final class NotesPanel extends PluginPanel {
+final class NotesPanel extends PluginPanel implements StageLight {
 
     private LinearLayout editor;
     private EditText body;
@@ -73,6 +73,14 @@ final class NotesPanel extends PluginPanel {
 
         root.addView(editor, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
+    }
+
+    @Override
+    public void useLightWindow() {
+        editor.setBackgroundColor(0xFFF1F2F8);
+        ((TextView) editor.getChildAt(0)).setTextColor(StagePalette.LIGHT.dim);
+        editor.getChildAt(1).setBackgroundColor(StagePalette.LIGHT.hair);
+        body.setTextColor(StagePalette.LIGHT.ink);
     }
 
     @Override

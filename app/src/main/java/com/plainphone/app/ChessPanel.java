@@ -134,6 +134,17 @@ final class ChessPanel implements PanelContent {
         scroll.setBackgroundColor(Skin.cur().bg);
         scroll.addView(content, new ScrollView.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        if (Skin.cur().stage) {
+            // A window can be short: keep the whole board in it, and the controls a scroll away.
+            content.setPadding(UiKit.dp(host, 6), UiKit.dp(host, 6), UiKit.dp(host, 6), UiKit.dp(host, 16));
+            LinearLayout.LayoutParams centred = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            centred.gravity = Gravity.CENTER_HORIZONTAL;
+            board.setLayoutParams(centred);
+            scroll.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> {
+                if (b > t) board.setMaxSide(Math.max(UiKit.dp(host, 200), b - t - UiKit.dp(host, 12)));
+            });
+        }
         return scroll;
     }
 

@@ -29,7 +29,7 @@ class StatsPanel {
 
     private static final int BAR_HEIGHT = 20;
 
-    private static class Snapshot {
+    static class Snapshot {
         List<UsageStore.DayTotal> flaggedDaily;
         List<UsageStore.Entry> flaggedApps;
         boolean hasUsageAccess;
@@ -43,6 +43,12 @@ class StatsPanel {
     private final Handler main = new Handler(Looper.getMainLooper());
     private int generation;
     private StatsActivity.Range range = StatsActivity.Range.WEEK;
+    /** The Stage ground the page is drawn on; unused in Minimal. */
+    private StagePalette palette = StagePalette.DARK;
+
+    void setPalette(StagePalette palette) {
+        this.palette = palette;
+    }
 
     StatsPanel(Activity host) {
         this.host = host;
@@ -78,6 +84,10 @@ class StatsPanel {
         if (io.isShutdown() || host.isDestroyed()) return;   // host tore down mid-load
         final int gen = ++generation;
         final StatsActivity.Range r = range;
+        if (Skin.cur().stage) {
+            renderStage(gen, r);
+            return;
+        }
         final Typeface georgia = Fonts.current(host);
 
         LinearLayout shell = newContent();
@@ -101,6 +111,21 @@ class StatsPanel {
                 scroll.addView(content);
             });
         });
+    }
+
+    private void renderStage(int gen, StatsActivity.Range r) {
+        if (scroll.getChildCount() == 0) show(r, null);
+        io.execute(() -> {
+            final Snapshot snap = loadSnapshot(r);
+            main.post(() -> {
+                if (gen == generation && !host.isFinishing()) show(r, snap);
+            });
+        });
+    }
+
+    private void show(StatsActivity.Range r, Snapshot snap) {
+        scroll.removeAllViews();
+        scroll.addView(StageStatsView.build(host, palette, r, snap, this::setRange));
     }
 
     private Snapshot loadSnapshot(StatsActivity.Range r) {

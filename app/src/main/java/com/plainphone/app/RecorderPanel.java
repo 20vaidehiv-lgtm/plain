@@ -14,7 +14,7 @@ import java.util.List;
  * A recorder window: the full home Recorder section, in a panel. A take runs inline above the
  * list ({@link RecordingSurface}), so recording never leaves the workspace.
  */
-final class RecorderPanel extends PluginPanel {
+final class RecorderPanel extends PluginPanel implements StageLight {
 
     static final int REQ_MIC = 7702;
 
@@ -38,6 +38,12 @@ final class RecorderPanel extends PluginPanel {
         take.setVisibility(View.GONE);
         ((LinearLayout) list.getParent()).addView(take, 0, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
+    }
+
+    /** The take surface keeps its dark dials, on a panel of its own. */
+    @Override
+    public void useLightWindow() {
+        take.setBackgroundColor(0xF5161B28);
     }
 
     /** "+ New recording" or the live card: show the take here instead of opening a screen. */

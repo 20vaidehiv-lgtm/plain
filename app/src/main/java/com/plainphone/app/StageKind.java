@@ -32,6 +32,11 @@ enum StageKind {
         this.bottom = bottom;
     }
 
+    /** Whether the window is pale frosted glass rather than dark. */
+    boolean light() {
+        return this == NOTES || this == TODO || this == RECORDER || this == VAULT || this == STATS;
+    }
+
     static StageKind of(String id) {
         for (StageKind k : values()) if (k.id.equals(id)) return k;
         return null;

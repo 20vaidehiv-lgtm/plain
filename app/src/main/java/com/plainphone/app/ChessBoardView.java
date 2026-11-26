@@ -431,7 +431,10 @@ final class ChessBoardView extends View {
             invalidate();
             return;
         }
-        if (slug.equals("default")) { light = 0xFF3A3B3D; dark = 0xFF1B1C1E; }
+        if (slug.equals("default")) {
+            light = Skin.pick(0xFF3A3B3D, 0xFFE7ECF5);
+            dark = Skin.pick(0xFF1B1C1E, 0xFF8FA3C7);
+        }
         else {
             float hue = (Math.abs(slug.hashCode()) % 360);
             light = Color.HSVToColor(new float[]{hue, .18f, .72f});
@@ -460,8 +463,18 @@ final class ChessBoardView extends View {
      *  the same call converts either direction. Identity when not flipped. */
     private int flip(int i) { return flipped ? 7 - i : i; }
 
+    /** The largest side the board may take; 0 for the full width it is given. */
+    private int maxSide;
+
+    void setMaxSide(int px) {
+        if (px == maxSide) return;
+        maxSide = px;
+        post(this::requestLayout);
+    }
+
     @Override protected void onMeasure(int wSpec, int hSpec) {
         int width = MeasureSpec.getSize(wSpec);
+        if (maxSide > 0) width = Math.min(width, maxSide);
         setMeasuredDimension(width, width);
     }
 

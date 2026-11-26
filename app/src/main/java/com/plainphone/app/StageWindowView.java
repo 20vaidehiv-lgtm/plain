@@ -39,7 +39,10 @@ final class StageWindowView extends LinearLayout {
         this.listener = listener;
         setOrientation(VERTICAL);
         GradientDrawable back = new GradientDrawable();
-        back.setColor(BODY);
+        boolean light = kind.light();
+        int barInk = light ? StagePalette.LIGHT.ink : BAR_INK;
+        int barIcon = light ? 0xFF5B6478 : BAR_ICON;
+        back.setColor(light ? 0xE6F4F5FB : BODY);
         back.setCornerRadius(dp(RADIUS));
         setBackground(back);
         setClipToOutline(true);
@@ -48,18 +51,18 @@ final class StageWindowView extends LinearLayout {
 
         LinearLayout bar = new LinearLayout(c);
         bar.setGravity(Gravity.CENTER_VERTICAL);
-        bar.setBackgroundColor(BAR);
+        bar.setBackgroundColor(light ? 0x99FFFFFF : BAR);
         bar.setPadding(dp(11), 0, dp(2), 0);
 
-        View glyph = StageViews.icon(c, kind.icon, BAR_ICON, 2f, 15);
+        View glyph = StageViews.icon(c, kind.icon, barIcon, 2f, 15);
         bar.addView(glyph, new LayoutParams(dp(15), dp(15)));
 
-        title = StageViews.line(c, kind.label, 13.5f, BAR_INK, 700);
+        title = StageViews.line(c, kind.label, 13.5f, barInk, 700);
         LayoutParams tp = new LayoutParams(StageViews.WRAP, StageViews.WRAP);
         tp.leftMargin = dp(7);
         bar.addView(title, tp);
 
-        subtitle = StageViews.line(c, "", 11.5f, 0x99D8E0F0, 500);
+        subtitle = StageViews.line(c, "", 11.5f, light ? StagePalette.LIGHT.dim : 0x99D8E0F0, 500);
         LayoutParams sp = new LayoutParams(0, StageViews.WRAP, 1f);
         sp.leftMargin = dp(7);
 
@@ -90,7 +93,7 @@ final class StageWindowView extends LinearLayout {
                 bar.addView(button, new LayoutParams(StageViews.WRAP, StageViews.MATCH));
             }
         }
-        FrameLayout minimize = StageViews.iconButton(c, StageIcon.MINUS, BAR_ICON, 15,
+        FrameLayout minimize = StageViews.iconButton(c, StageIcon.MINUS, barIcon, 15,
                 "Minimise " + kind.label, listener::onMinimize);
         bar.addView(minimize, new LayoutParams(dp(40), StageViews.MATCH));
         bar.setOnLongClickListener(v -> {
@@ -104,7 +107,20 @@ final class StageWindowView extends LinearLayout {
         holder.addView(body, new FrameLayout.LayoutParams(StageViews.MATCH, StageViews.MATCH));
         addView(holder, new LayoutParams(StageViews.MATCH, 0, 1f));
 
+        if (light) {
+            if (content instanceof StageLight) ((StageLight) content).useLightWindow();
+            lighten(body);
+        }
         setFocusedWindow(false);
+    }
+
+    /** Tell every view that can draw for a pale window to do so. */
+    private static void lighten(View v) {
+        if (v instanceof StageLight) ((StageLight) v).useLightWindow();
+        if (v instanceof ViewGroup) {
+            ViewGroup group = (ViewGroup) v;
+            for (int i = 0; i < group.getChildCount(); i++) lighten(group.getChildAt(i));
+        }
     }
 
     /** The content's own title, shown after the window's name when it says something more. */
