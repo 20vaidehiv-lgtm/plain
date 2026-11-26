@@ -85,6 +85,8 @@ final class StageHome implements DevService.StateListener, StageLibrary.Host, St
     private boolean started;
     private boolean resumed;
     private boolean keyboardUp;
+    /** Short and wide: the rail shares the menu bar, the card goes, and the windows sit side by side. */
+    private boolean landscape;
 
     private DevService service;
     private boolean bound;
@@ -114,6 +116,9 @@ final class StageHome implements DevService.StateListener, StageLibrary.Host, St
         window.getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE
                 | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
 
+        landscape = activity.getResources().getConfiguration().orientation
+                == android.content.res.Configuration.ORIENTATION_LANDSCAPE;
+
         FrameLayout root = new FrameLayout(activity);
         wallpaperLayer = new FrameLayout(activity);
         root.addView(wallpaperLayer, match());
@@ -132,10 +137,20 @@ final class StageHome implements DevService.StateListener, StageLibrary.Host, St
         safe.addView(column, match());
         workspace = column;
 
-        column.addView(menuBar(), new LinearLayout.LayoutParams(StageViews.MATCH, dp(36)));
-        column.addView(rail(), spaced(new LinearLayout.LayoutParams(StageViews.MATCH, dp(56))));
+        LinearLayout bar = menuBar();
+        column.addView(bar, new LinearLayout.LayoutParams(StageViews.MATCH, dp(landscape ? 44 : 36)));
         glance = new StageGlance(activity, () -> open(StageKind.ART.id, -1));
-        column.addView(glance, spaced(new LinearLayout.LayoutParams(StageViews.MATCH, StageViews.WRAP)));
+        if (landscape) {
+            // The spacer after the computer pill makes way for the rail.
+            bar.removeViewAt(1);
+            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, StageViews.MATCH, 1f);
+            p.leftMargin = p.rightMargin = dp(8);
+            bar.addView(rail(), 1, p);
+            glance.setVisibility(View.GONE);
+        } else {
+            column.addView(rail(), spaced(new LinearLayout.LayoutParams(StageViews.MATCH, dp(56))));
+            column.addView(glance, spaced(new LinearLayout.LayoutParams(StageViews.MATCH, StageViews.WRAP)));
+        }
 
         tiles = new LinearLayout(activity);
         for (int i = 0; i < slots.length; i++) {
@@ -148,7 +163,7 @@ final class StageHome implements DevService.StateListener, StageLibrary.Host, St
         dock.setGravity(Gravity.CENTER_VERTICAL);
         dock.setBackground(StageUi.glass(activity, 0x33FFFFFF, 0x4DFFFFFF, 26));
         dock.setPadding(dp(4), 0, dp(4), 0);
-        column.addView(dock, spaced(new LinearLayout.LayoutParams(StageViews.MATCH, dp(70))));
+        column.addView(dock, spaced(new LinearLayout.LayoutParams(StageViews.MATCH, dp(landscape ? 56 : 70))));
 
         overlays = new FrameLayout(activity);
         safe.addView(overlays, match());
@@ -157,7 +172,7 @@ final class StageHome implements DevService.StateListener, StageLibrary.Host, St
         activity.setContentView(root);
     }
 
-    private View menuBar() {
+    private LinearLayout menuBar() {
         LinearLayout bar = new LinearLayout(activity);
         bar.setGravity(Gravity.CENTER_VERTICAL);
 
@@ -583,7 +598,7 @@ final class StageHome implements DevService.StateListener, StageLibrary.Host, St
 
     /** Size the slots for the layout, and clear the way while the keyboard is up. */
     private void arrangeSlots() {
-        boolean row = model.layout == StageModel.SIDE_BY_SIDE;
+        boolean row = landscape || model.layout == StageModel.SIDE_BY_SIDE;
         tiles.setOrientation(row ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
         List<Integer> visible = new ArrayList<>(model.visibleSlots());
         if (keyboardUp && !row && model.focus != null && model.slotOf(model.focus) >= 0) {
@@ -604,12 +619,11 @@ final class StageHome implements DevService.StateListener, StageLibrary.Host, St
         }
         setShown(railArea, !keyboardUp);
         setShown(dock, !keyboardUp);
-        if (keyboardUp) setShown(glance, false);
-        else refreshGlance();
+        refreshGlance();
     }
 
     private void refreshGlance() {
-        if (keyboardUp) setShown(glance, false);
+        if (keyboardUp || landscape) setShown(glance, false);
         else glance.refresh();
     }
 
