@@ -74,6 +74,8 @@ final class StageHome implements DevService.StateListener, StageLibrary.Host, St
     private final FrameLayout[] slots = new FrameLayout[StageModel.SLOTS];
     private LinearLayout dock;
     private StagePopups popups;
+    /** The workspace itself, blurred while an overlay or a card is over it. */
+    private View workspace;
     /** Holds the app library or search, over the workspace and under the popups. */
     private FrameLayout overlays;
     private StageLibrary library;
@@ -128,6 +130,7 @@ final class StageHome implements DevService.StateListener, StageLibrary.Host, St
         column.setOrientation(LinearLayout.VERTICAL);
         column.setPadding(dp(9), dp(4), dp(9), dp(6));
         safe.addView(column, match());
+        workspace = column;
 
         column.addView(menuBar(), new LinearLayout.LayoutParams(StageViews.MATCH, dp(36)));
         column.addView(rail(), spaced(new LinearLayout.LayoutParams(StageViews.MATCH, dp(56))));
@@ -150,6 +153,7 @@ final class StageHome implements DevService.StateListener, StageLibrary.Host, St
         overlays = new FrameLayout(activity);
         safe.addView(overlays, match());
         popups = new StagePopups(safe);
+        popups.onChange(this::blurBehind);
         activity.setContentView(root);
     }
 
@@ -939,6 +943,13 @@ final class StageHome implements DevService.StateListener, StageLibrary.Host, St
         overlays.addView(view, match());
         view.setAlpha(0f);
         view.animate().alpha(1f).setDuration(140).start();
+        blurBehind();
+    }
+
+    private void blurBehind() {
+        boolean card = popups.isOpen();
+        StageUi.blur(workspace, card || library != null || search != null);
+        StageUi.blur(overlays, card);
     }
 
     @Override public void closeOverlay() {
@@ -948,6 +959,7 @@ final class StageHome implements DevService.StateListener, StageLibrary.Host, St
         overlays.removeAllViews();
         library = null;
         search = null;
+        blurBehind();
     }
 
     @Override public void openWindow(StageKind kind) {

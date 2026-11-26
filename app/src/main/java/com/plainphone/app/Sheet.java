@@ -109,6 +109,7 @@ final class Sheet {
         if (old != null) old.remove();
         Sheet sheet = new Sheet(activity, title, subtitle);
         OPEN.put(activity, sheet);
+        blurBelow(sheet.host, true);
         sheet.host.addView(sheet.overlay, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         sheet.panel.setAlpha(0f);
@@ -119,6 +120,12 @@ final class Sheet {
             sheet.panel.animate().alpha(1f).scaleX(1f).scaleY(1f).setDuration(160).start();
         });
         return sheet;
+    }
+
+    /** In Stage, soften the screen under the sheet. */
+    private static void blurBelow(android.view.ViewGroup host, boolean on) {
+        if (!Skin.cur().stage) return;
+        for (int i = 0; i < host.getChildCount(); i++) StageUi.blur(host.getChildAt(i), on);
     }
 
     /** True when a sheet was open and has been closed (call from the Activity's onBackPressed). */
@@ -154,6 +161,7 @@ final class Sheet {
         closing = true;
         if (OPEN.get(activity) == this) OPEN.remove(activity);
         if (overlay.getParent() != null) host.removeView(overlay);
+        blurBelow(host, false);
         if (onClose != null) {
             Runnable r = onClose;
             onClose = null;

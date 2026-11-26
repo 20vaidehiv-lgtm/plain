@@ -18,8 +18,15 @@ final class StagePopups {
     private final FrameLayout host;
     private FrameLayout open;
 
+    /** Told whenever a card opens or closes. */
+    private Runnable changed = () -> {};
+
     StagePopups(FrameLayout host) {
         this.host = host;
+    }
+
+    void onChange(Runnable changed) {
+        this.changed = changed;
     }
 
     boolean isOpen() {
@@ -31,6 +38,7 @@ final class StagePopups {
         if (open == null) return false;
         host.removeView(open);
         open = null;
+        changed.run();
         return true;
     }
 
@@ -94,6 +102,7 @@ final class StagePopups {
         layer.addView(scroll, p);
         host.addView(layer, new FrameLayout.LayoutParams(StageViews.MATCH, StageViews.MATCH));
         open = layer;
+        changed.run();
         layer.setAlpha(0f);
         layer.animate().alpha(1f).setDuration(140).start();
     }

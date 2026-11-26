@@ -56,6 +56,15 @@ final class StageUi {
         return g;
     }
 
+    /** Soften {@code v} while something floats over it. Android 12 and up; earlier, the dimming
+     *  layer on its own does the job. */
+    static void blur(android.view.View v, boolean on) {
+        if (android.os.Build.VERSION.SDK_INT < 31 || v == null) return;
+        float radius = 14f * v.getResources().getDisplayMetrics().density;
+        v.setRenderEffect(on ? android.graphics.RenderEffect.createBlurEffect(radius, radius,
+                Shader.TileMode.CLAMP) : null);
+    }
+
     /** Let the window background show through the status and navigation bars. */
     static void clearBars(android.view.Window window) {
         window.addFlags(android.view.WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
