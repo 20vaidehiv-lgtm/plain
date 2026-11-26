@@ -37,7 +37,7 @@ public class DevPairActivity extends Activity {
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(Color.BLACK);
+        root.setBackgroundColor(Skin.cur().bg);
         root.setPadding(48, 40, 48, 40);
 
         LinearLayout fieldRow = new LinearLayout(this);

@@ -45,7 +45,9 @@ final class SettingsUi {
                     boolean dim, View.OnClickListener listener) {
         LinearLayout row = new LinearLayout(context);
         row.setOrientation(LinearLayout.VERTICAL);
-        row.setPadding(48, 28, 48, 28);
+        boolean stage = Skin.cur().stage;
+        if (stage) row.setPadding(UiKit.dp(context, 14), UiKit.dp(context, 13), UiKit.dp(context, 14), UiKit.dp(context, 13));
+        else row.setPadding(48, 28, 48, 28);
         if (dim) row.setAlpha(0.4f);
 
         if (listener != null) {
@@ -67,8 +69,8 @@ final class SettingsUi {
         TextView title = new TextView(context);
         title.setText(label);
         title.setTextColor(Skin.cur().ink);
-        title.setTextSize(20);
-        title.setTypeface(font);
+        title.setTextSize(stage ? 16 : 20);
+        title.setTypeface(stage ? StageUi.font(context, 700) : font);
         head.addView(title, new LinearLayout.LayoutParams(
                 0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
 
@@ -76,8 +78,8 @@ final class SettingsUi {
             TextView v = new TextView(context);
             v.setText(value);
             v.setTextColor(valueColor);
-            v.setTextSize(16);
-            v.setTypeface(font);
+            v.setTextSize(stage ? 12.5f : 16);
+            v.setTypeface(stage ? StageUi.mono(context, 600) : font);
             head.addView(v);
         }
         row.addView(head);

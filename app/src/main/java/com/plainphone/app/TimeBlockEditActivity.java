@@ -33,13 +33,18 @@ public class TimeBlockEditActivity extends Activity {
         blockId = getIntent().getStringExtra("blockId");
         georgia = Fonts.current(this);
 
+        if (Skin.cur().stage) {
+            root = StageForm.screen(this, "Time block");
+            return;
+        }
+
         root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(Color.BLACK);
+        root.setBackgroundColor(Skin.cur().bg);
         root.setPadding(48, 48, 48, 48);
 
         ScrollView scroll = new ScrollView(this);
-        scroll.setBackgroundColor(Color.BLACK);
+        scroll.setBackgroundColor(Skin.cur().bg);
         scroll.addView(root);
         UiKit.screen(this, "Time block", scroll);
     }
@@ -60,6 +65,13 @@ public class TimeBlockEditActivity extends Activity {
     }
 
     private void render(TimeBlock block) {
+        if (Skin.cur().stage) {
+            StageTimeBlocks.editor(this, root, block, (change, redraw) -> {
+                updateBlock(change::accept);
+                if (redraw) render(currentBlock());
+            });
+            return;
+        }
         root.removeAllViews();
 
         EditText nameInput = new EditText(this);
@@ -182,7 +194,7 @@ public class TimeBlockEditActivity extends Activity {
         background.addState(new int[]{android.R.attr.state_pressed}, UiKit.pressedFill());
         background.setEnterFadeDuration(120);
         background.setExitFadeDuration(120);
-        background.addState(new int[]{}, new ColorDrawable(Color.BLACK));
+        background.addState(new int[]{}, new ColorDrawable(Skin.cur().bg));
         view.setBackground(background);
         view.setOnClickListener(listener);
         return view;

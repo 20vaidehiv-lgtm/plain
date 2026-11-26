@@ -48,7 +48,7 @@ public class FlaggedAppsActivity extends Activity {
         Typeface georgia = Fonts.current(this);
 
         listView = new ListView(this);
-        listView.setBackgroundColor(Color.BLACK);
+        listView.setBackgroundColor(Skin.cur().bg);
         listView.setDivider(null);
         listView.setDividerHeight(0);
         listView.addHeaderView(buildHeader(georgia), null, false);
@@ -78,7 +78,7 @@ public class FlaggedAppsActivity extends Activity {
 
                     label = new TextView(FlaggedAppsActivity.this);
                     label.setTextColor(Color.WHITE);
-                    label.setTextSize(20);
+                    label.setTextSize(Skin.pick(20, 16));
                     label.setTypeface(georgia);
                     label.setGravity(Gravity.START);
                     row.addView(label, new LinearLayout.LayoutParams(
@@ -99,7 +99,7 @@ public class FlaggedAppsActivity extends Activity {
                 int flags = label.getPaintFlags();
                 label.setPaintFlags(flagged ? (flags | Paint.STRIKE_THRU_TEXT_FLAG)
                         : (flags & ~Paint.STRIKE_THRU_TEXT_FLAG));
-                mark.setText(flagged ? "[x]" : "[ ]");
+                UiKit.mark(mark, flagged);
                 mark.setTextColor(flagged ? Color.WHITE : Color.GRAY);
                 return row;
             }
@@ -140,7 +140,7 @@ public class FlaggedAppsActivity extends Activity {
     private LinearLayout buildHeader(Typeface georgia) {
         LinearLayout header = new LinearLayout(this);
         header.setOrientation(LinearLayout.VERTICAL);
-        header.setBackgroundColor(Color.BLACK);
+        header.setBackgroundColor(Skin.cur().bg);
 
         waitRow = row(georgia, v -> startActivity(new Intent(this, WaitTimeActivity.class)));
         header.addView(waitRow);
@@ -173,6 +173,9 @@ public class FlaggedAppsActivity extends Activity {
         listTitle.setPadding(48, 24, 48, 16);
         header.addView(listTitle);
 
+        if (Skin.cur().stage) {
+            for (int i = 0; i < header.getChildCount(); i++) StageCards.style(header.getChildAt(i));
+        }
         return header;
     }
 
@@ -217,7 +220,7 @@ public class FlaggedAppsActivity extends Activity {
         drawable.addState(new int[]{android.R.attr.state_pressed}, UiKit.pressedFill());
         drawable.setEnterFadeDuration(120);
         drawable.setExitFadeDuration(120);
-        drawable.addState(new int[]{}, new ColorDrawable(Color.BLACK));
+        drawable.addState(new int[]{}, new ColorDrawable(Skin.cur().bg));
         return drawable;
     }
 

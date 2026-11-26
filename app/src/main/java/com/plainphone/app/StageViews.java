@@ -93,6 +93,21 @@ final class StageViews {
         return t;
     }
 
+    /** {@link #tile} as a drawable, to sit beside a row's text. */
+    static android.graphics.drawable.Drawable tileDrawable(Context c, int top, int bottom, String iconSpec,
+                                                           float sizeDp) {
+        GradientDrawable back = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, new int[]{top, bottom});
+        back.setCornerRadius(dp(c, sizeDp * 0.28f));
+        android.graphics.drawable.LayerDrawable layers = new android.graphics.drawable.LayerDrawable(
+                new android.graphics.drawable.Drawable[]{back, new StageIcon(iconSpec, 0xFFFFFFFF, 2f)});
+        int size = dp(c, sizeDp);
+        layers.setLayerSize(0, size, size);
+        layers.setLayerSize(1, size / 2, size / 2);
+        layers.setLayerGravity(1, Gravity.CENTER);
+        layers.setBounds(0, 0, size, size);
+        return layers;
+    }
+
     static View dot(Context c, int colour, float sizeDp) {
         View v = new View(c);
         GradientDrawable g = new GradientDrawable();

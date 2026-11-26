@@ -72,6 +72,11 @@
         </activity>
 
         <activity
+            android:name=".StageDockActivity"
+            android:exported="false"
+            android:theme="@style/Theme.PlainPhone" />
+
+        <activity
             android:name=".HomeStyleActivity"
             android:exported="false"
             android:theme="@style/Theme.PlainPhone" />

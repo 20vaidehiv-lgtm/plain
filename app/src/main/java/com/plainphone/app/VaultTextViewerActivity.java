@@ -46,7 +46,7 @@ public class VaultTextViewerActivity extends Activity {
         Typeface font = Fonts.current(this);
         LinearLayout column = new LinearLayout(this);
         column.setOrientation(LinearLayout.VERTICAL);
-        column.setBackgroundColor(Color.BLACK);
+        column.setBackgroundColor(Skin.cur().bg);
 
         LinearLayout bar = UiKit.header(this, getIntent().getStringExtra("name"));
         saveButton = new TextView(this);
@@ -66,7 +66,7 @@ public class VaultTextViewerActivity extends Activity {
                 LinearLayout.LayoutParams.MATCH_PARENT, 1));
 
         editor = new EditText(this);
-        editor.setBackgroundColor(Color.BLACK);
+        editor.setBackgroundColor(Skin.cur().bg);
         editor.setTextColor(Color.WHITE);
         editor.setTypeface(font);
         editor.setTextSize(15);
@@ -100,7 +100,7 @@ public class VaultTextViewerActivity extends Activity {
         });
 
         ScrollView scroller = new ScrollView(this);
-        scroller.setBackgroundColor(Color.BLACK);
+        scroller.setBackgroundColor(Skin.cur().bg);
         scroller.addView(editor, new ScrollView.LayoutParams(
                 ScrollView.LayoutParams.MATCH_PARENT, ScrollView.LayoutParams.MATCH_PARENT));
         column.addView(scroller, new LinearLayout.LayoutParams(

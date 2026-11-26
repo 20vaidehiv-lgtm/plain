@@ -93,10 +93,10 @@ final class MapPanel implements MapSearchOverlay.Host {
         this.activity = activity;
         outer = new LinearLayout(activity);
         outer.setOrientation(LinearLayout.VERTICAL);
-        outer.setBackgroundColor(Color.BLACK);
+        outer.setBackgroundColor(Skin.cur().bg);
 
         root = new FrameLayout(activity);
-        root.setBackgroundColor(Color.BLACK);
+        root.setBackgroundColor(Skin.cur().bg);
         root.setPadding(0, 0, 0, UiKit.dp(activity, 16));
         outer.addView(root, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));

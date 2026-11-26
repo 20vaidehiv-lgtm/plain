@@ -447,7 +447,7 @@ class Todos {
         bg.addState(new int[]{android.R.attr.state_pressed}, UiKit.pressedFill());
         bg.setEnterFadeDuration(120);
         bg.setExitFadeDuration(120);
-        bg.addState(new int[]{}, new ColorDrawable(Color.BLACK));
+        bg.addState(new int[]{}, new ColorDrawable(Skin.cur().bg));
         row.setBackground(bg);
         row.setOnClickListener(listener);
         return row;

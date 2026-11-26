@@ -58,10 +58,10 @@ public class PixelSceneActivity extends Activity {
 
         list = new LinearLayout(this);
         list.setOrientation(LinearLayout.VERTICAL);
-        list.setBackgroundColor(Color.BLACK);
+        list.setBackgroundColor(Skin.cur().bg);
 
         ScrollView scroller = new ScrollView(this);
-        scroller.setBackgroundColor(Color.BLACK);
+        scroller.setBackgroundColor(Skin.cur().bg);
         scroller.addView(list, new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         UiKit.screen(this, "Home screen art", scroller);
@@ -142,11 +142,10 @@ public class PixelSceneActivity extends Activity {
             } else {
                 sel = !off && selected(r.key);
             }
-            r.view.setBackgroundColor(sel ? Color.WHITE : Color.BLACK);
-            r.label.setTextColor(sel ? Color.BLACK : Color.WHITE);
-            r.marker.setTextColor(sel ? Color.BLACK : Color.WHITE);
-            String m = r.marker.getText().toString();
-            if (m.equals("[ ]") || m.equals("[x]")) r.marker.setText(sel ? "[x]" : "[ ]");
+            r.view.setBackgroundColor(sel ? Skin.pick(Color.WHITE, 0x4D6D5EF5) : Skin.cur().bg);
+            r.label.setTextColor(sel ? Skin.pick(Color.BLACK, Color.WHITE) : Skin.cur().ink);
+            r.marker.setTextColor(sel ? Skin.pick(Color.BLACK, Color.WHITE) : Skin.cur().ink);
+            if ("check".equals(r.marker.getTag())) UiKit.mark(r.marker, sel);
         }
         for (Map.Entry<String, View> e : previewByKey.entrySet()) {
             if (e.getValue() instanceof GifArtView) {
@@ -300,6 +299,7 @@ public class PixelSceneActivity extends Activity {
         LinearLayout row = newRow();
 
         TextView mk = markerView("[ ]");
+        mk.setTag("check");
         mk.setOnClickListener(v -> toggle(key));
         row.addView(mk, markerParams());
 
@@ -386,7 +386,7 @@ public class PixelSceneActivity extends Activity {
         d.addState(new int[]{android.R.attr.state_pressed}, UiKit.pressedFill());
         d.setEnterFadeDuration(120);
         d.setExitFadeDuration(120);
-        d.addState(new int[]{}, new ColorDrawable(Color.BLACK));
+        d.addState(new int[]{}, new ColorDrawable(Skin.cur().bg));
         return d;
     }
 }

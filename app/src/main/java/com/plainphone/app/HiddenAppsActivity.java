@@ -43,7 +43,7 @@ public class HiddenAppsActivity extends Activity {
         Typeface georgia = Fonts.current(this);
 
         listView = new ListView(this);
-        listView.setBackgroundColor(Color.BLACK);
+        listView.setBackgroundColor(Skin.cur().bg);
         listView.setDivider(null);
         listView.setDividerHeight(0);
         UiKit.screen(this, "Hidden apps", listView);
@@ -72,7 +72,7 @@ public class HiddenAppsActivity extends Activity {
 
                     label = new TextView(HiddenAppsActivity.this);
                     label.setTextColor(Color.WHITE);
-                    label.setTextSize(20);
+                    label.setTextSize(Skin.pick(20, 16));
                     label.setTypeface(georgia);
                     label.setGravity(Gravity.START);
                     row.addView(label, new LinearLayout.LayoutParams(
@@ -93,7 +93,7 @@ public class HiddenAppsActivity extends Activity {
                 int flags = label.getPaintFlags();
                 label.setPaintFlags(hidden ? (flags | Paint.STRIKE_THRU_TEXT_FLAG)
                         : (flags & ~Paint.STRIKE_THRU_TEXT_FLAG));
-                mark.setText(hidden ? "[x]" : "[ ]");
+                UiKit.mark(mark, hidden);
                 mark.setTextColor(hidden ? Color.WHITE : Color.GRAY);
                 return row;
             }
@@ -131,7 +131,7 @@ public class HiddenAppsActivity extends Activity {
         drawable.addState(new int[]{android.R.attr.state_pressed}, UiKit.pressedFill());
         drawable.setEnterFadeDuration(120);
         drawable.setExitFadeDuration(120);
-        drawable.addState(new int[]{}, new ColorDrawable(Color.BLACK));
+        drawable.addState(new int[]{}, new ColorDrawable(Skin.cur().bg));
         return drawable;
     }
 

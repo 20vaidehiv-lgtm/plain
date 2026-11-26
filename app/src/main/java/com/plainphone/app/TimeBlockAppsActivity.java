@@ -43,7 +43,7 @@ public class TimeBlockAppsActivity extends Activity {
         Typeface georgia = Fonts.current(this);
 
         ListView listView = new ListView(this);
-        listView.setBackgroundColor(Color.BLACK);
+        listView.setBackgroundColor(Skin.cur().bg);
         listView.setDivider(null);
         listView.setDividerHeight(0);
         UiKit.screen(this, "Time block apps", listView);
@@ -97,7 +97,7 @@ public class TimeBlockAppsActivity extends Activity {
         drawable.addState(new int[]{android.R.attr.state_pressed}, UiKit.pressedFill());
         drawable.setEnterFadeDuration(120);
         drawable.setExitFadeDuration(120);
-        drawable.addState(new int[]{}, new ColorDrawable(Color.BLACK));
+        drawable.addState(new int[]{}, new ColorDrawable(Skin.cur().bg));
         return drawable;
     }
 

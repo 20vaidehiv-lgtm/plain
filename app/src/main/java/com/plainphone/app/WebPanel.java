@@ -42,7 +42,7 @@ final class WebPanel implements PanelContent {
     public android.view.View onCreate(Context ctx) {
         LinearLayout col = new LinearLayout(ctx);
         col.setOrientation(LinearLayout.VERTICAL);
-        col.setBackgroundColor(Color.BLACK);
+        col.setBackgroundColor(Skin.cur().bg);
 
         LinearLayout bar = new LinearLayout(ctx);
         bar.setOrientation(LinearLayout.HORIZONTAL);

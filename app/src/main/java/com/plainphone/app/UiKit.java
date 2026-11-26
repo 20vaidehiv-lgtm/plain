@@ -172,6 +172,7 @@ class UiKit {
 
     /** Same as {@link #header(android.app.Activity, String)}, with an optional {@code trailing} view on the right. */
     static android.widget.LinearLayout header(android.app.Activity a, String title, View trailing) {
+        if (Skin.cur().stage) return stageHeader(a, title, trailing);
         android.widget.LinearLayout bar = new android.widget.LinearLayout(a);
         bar.setOrientation(android.widget.LinearLayout.HORIZONTAL);
         bar.setGravity(android.view.Gravity.CENTER_VERTICAL);
@@ -201,6 +202,36 @@ class UiKit {
         return bar;
     }
 
+    /** The scrolling column of a page: the content itself, or the first layer of a stack of them. */
+    private static android.widget.ScrollView scrollOf(View content) {
+        View v = content instanceof android.widget.FrameLayout && !(content instanceof android.widget.ScrollView)
+                ? ((android.widget.FrameLayout) content).getChildAt(0) : content;
+        return v instanceof android.widget.ScrollView ? (android.widget.ScrollView) v : null;
+    }
+
+    /** Stage: a round glass back button and a bold title, straight on the wallpaper. */
+    private static android.widget.LinearLayout stageHeader(android.app.Activity a, String title, View trailing) {
+        android.widget.LinearLayout bar = new android.widget.LinearLayout(a);
+        bar.setGravity(android.view.Gravity.CENTER_VERTICAL);
+        bar.setMinimumHeight(dp(a, 60));
+        bar.setPadding(dp(a, 12), 0, 0, 0);
+        bar.addView(StageViews.roundButton(a, StageIcon.CHEVRON_LEFT, "Back", a::onBackPressed),
+                new android.widget.LinearLayout.LayoutParams(dp(a, 36), dp(a, 36)));
+        android.widget.TextView t = StageViews.line(a, title, 21, Skin.cur().ink, 800);
+        t.setPadding(dp(a, 12), 0, dp(a, 16), 0);
+        // Screens that retitle themselves find the title as the second child.
+        bar.addView(t, new android.widget.LinearLayout.LayoutParams(
+                0, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        if (trailing != null) {
+            android.widget.LinearLayout.LayoutParams tp = new android.widget.LinearLayout.LayoutParams(
+                    android.view.ViewGroup.LayoutParams.WRAP_CONTENT,
+                    android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
+            tp.rightMargin = dp(a, 12);
+            bar.addView(trailing, tp);
+        }
+        return bar;
+    }
+
     /** Wrap {@code content} under a "← Title" bar + hairline and set it as the content view. */
     static void screen(android.app.Activity a, String title, View content) {
         screen(a, title, content, null);
@@ -216,10 +247,23 @@ class UiKit {
                 android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
         View hair = new View(a);
         hair.setBackgroundColor(Skin.cur().hair);
-        col.addView(hair, new android.widget.LinearLayout.LayoutParams(
+        if (!Skin.cur().stage) col.addView(hair, new android.widget.LinearLayout.LayoutParams(
                 android.view.ViewGroup.LayoutParams.MATCH_PARENT, 1));
-        col.addView(content, new android.widget.LinearLayout.LayoutParams(
-                android.view.ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        else if (scrollOf(content) != null) {
+            View inner = scrollOf(content).getChildAt(0);
+            if (inner instanceof android.widget.LinearLayout
+                    && ((android.widget.LinearLayout) inner).getOrientation() == android.widget.LinearLayout.VERTICAL) {
+                StageCards.install((android.widget.LinearLayout) inner);
+            }
+        }
+        android.widget.LinearLayout.LayoutParams body = new android.widget.LinearLayout.LayoutParams(
+                android.view.ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f);
+        if (Skin.cur().stage && content instanceof android.widget.ListView) {
+            content.setBackground(StageCards.listCard((android.widget.ListView) content));
+            content.setClipToOutline(true);
+            body.setMargins(dp(a, 12), dp(a, 4), dp(a, 12), dp(a, 12));
+        }
+        col.addView(content, body);
         a.setContentView(col);
     }
 
@@ -255,6 +299,52 @@ class UiKit {
 
     static void hideSystemBars(View decorView) {
         decorView.setSystemUiVisibility(IMMERSIVE_FLAGS);
+    }
+
+    /** A list row's selection mark: "[x]" in Minimal, a rounded tick box in Stage. */
+    static void mark(android.widget.TextView view, boolean on) {
+        if (!Skin.cur().stage) {
+            view.setText(on ? "[x]" : "[ ]");
+            return;
+        }
+        view.setText("");
+        view.setCompoundDrawablesWithIntrinsicBounds(new CheckMark(view.getContext(), on), null, null, null);
+    }
+
+    private static final class CheckMark extends android.graphics.drawable.Drawable {
+        private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final float unit;
+        private final boolean on;
+
+        CheckMark(Context c, boolean on) {
+            unit = c.getResources().getDisplayMetrics().density;
+            this.on = on;
+        }
+
+        @Override public int getIntrinsicWidth() { return Math.round(22 * unit); }
+        @Override public int getIntrinsicHeight() { return Math.round(22 * unit); }
+
+        @Override
+        public void draw(Canvas c) {
+            RectF box = new RectF(getBounds());
+            box.inset(unit, unit);
+            paint.setStyle(on ? Paint.Style.FILL : Paint.Style.STROKE);
+            paint.setStrokeWidth(1.6f * unit);
+            paint.setColor(on ? StageUi.VIOLET : 0x66FFFFFF);
+            c.drawRoundRect(box, 7 * unit, 7 * unit, paint);
+            if (!on) return;
+            paint.setStyle(Paint.Style.STROKE);
+            paint.setStrokeCap(Paint.Cap.ROUND);
+            paint.setStrokeWidth(2.2f * unit);
+            paint.setColor(0xFFFFFFFF);
+            float x = box.left, y = box.top, s = box.width();
+            c.drawLine(x + s * 0.26f, y + s * 0.52f, x + s * 0.43f, y + s * 0.68f, paint);
+            c.drawLine(x + s * 0.43f, y + s * 0.68f, x + s * 0.75f, y + s * 0.34f, paint);
+        }
+
+        @Override public void setAlpha(int alpha) {}
+        @Override public void setColorFilter(android.graphics.ColorFilter filter) {}
+        @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
     }
 
     static void style(Context context, Button button) {

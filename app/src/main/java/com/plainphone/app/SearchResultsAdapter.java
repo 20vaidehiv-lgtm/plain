@@ -173,7 +173,7 @@ class SearchResultsAdapter extends BaseAdapter {
 
         if (result.showCheck) {
             marker.setVisibility(View.VISIBLE);
-            marker.setText(result.checked ? "[x]" : "[ ]");
+            UiKit.mark(marker, result.checked);
             marker.setTextColor(result.checked ? Skin.cur().ink : Skin.cur().dim);
             marker.setTypeface(typeface);
         } else if (result.liveDot) {

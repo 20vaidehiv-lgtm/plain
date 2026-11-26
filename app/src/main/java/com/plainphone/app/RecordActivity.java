@@ -31,7 +31,7 @@ public class RecordActivity extends Activity {
 
         root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(Color.BLACK);
+        root.setBackgroundColor(Skin.cur().bg);
         root.setGravity(Gravity.CENTER);
         root.setPadding(60, 60, 60, 60);
         UiKit.screen(this, "Recording", root);

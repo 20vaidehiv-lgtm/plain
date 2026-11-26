@@ -53,13 +53,13 @@ public class IndexedFilesActivity extends Activity {
         super.onCreate(savedInstanceState);
         font = Fonts.current(this);
         list = new ListView(this);
-        list.setBackgroundColor(Color.BLACK);
+        list.setBackgroundColor(Skin.cur().bg);
         list.setDivider(null);
         list.setSelector(android.R.color.transparent);
 
         LinearLayout page = new LinearLayout(this);
         page.setOrientation(LinearLayout.VERTICAL);
-        page.setBackgroundColor(Color.BLACK);
+        page.setBackgroundColor(Skin.cur().bg);
         FrameLayout cardHolder = new FrameLayout(this);
         ticker = new IndexStatusCard.Ticker(cardHolder, () -> IndexStatusCard.build(this, true, ticker::start, this::load));
         page.addView(cardHolder, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));

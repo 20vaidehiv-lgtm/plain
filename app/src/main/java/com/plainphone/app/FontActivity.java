@@ -24,7 +24,7 @@ public class FontActivity extends Activity {
 
         LinearLayout list = new LinearLayout(this);
         list.setOrientation(LinearLayout.VERTICAL);
-        list.setBackgroundColor(Color.BLACK);
+        list.setBackgroundColor(Skin.cur().bg);
 
         for (FontChoice font : FontChoice.values()) {
             addRow(list, font);
@@ -84,9 +84,9 @@ public class FontActivity extends Activity {
         FontChoice[] values = FontChoice.values();
         for (int i = 0; i < values.length; i++) {
             boolean selected = values[i] == current;
-            rows.get(i).setBackgroundColor(selected ? Color.WHITE : Color.BLACK);
-            labels.get(i).setTextColor(selected ? Color.BLACK : Color.WHITE);
-            samples.get(i).setTextColor(selected ? Color.BLACK : Color.WHITE);
+            rows.get(i).setBackgroundColor(selected ? Skin.cur().accent : Skin.cur().bg);
+            labels.get(i).setTextColor(selected ? Skin.cur().onAccent : Skin.cur().ink);
+            samples.get(i).setTextColor(selected ? Skin.cur().onAccent : Skin.cur().ink);
         }
     }
 }

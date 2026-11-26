@@ -49,10 +49,10 @@ public class SettingsActivity extends Activity {
 
         root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(Color.BLACK);
+        root.setBackgroundColor(Skin.cur().bg);
 
         ScrollView scroller = new ScrollView(this);
-        scroller.setBackgroundColor(Color.BLACK);
+        scroller.setBackgroundColor(Skin.cur().bg);
         scroller.addView(root, new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         UiKit.screen(this, "Settings", scroller);
@@ -89,6 +89,13 @@ public class SettingsActivity extends Activity {
         entries.add(new Entry("Appearance", "Home style",
                 row("Home style: " + Config.getHomeStyle(this).label,
                         v -> startActivity(new Intent(this, HomeStyleActivity.class)))));
+
+        if (Skin.cur().stage) {
+            entries.add(new Entry("Appearance", "Computers", row("Computers: " + DevHost.all(this).size(),
+                    v -> startActivity(new Intent(this, DevHostsActivity.class)))));
+            entries.add(new Entry("Appearance", "Dock apps", row("Dock apps: " + StageStore.dock(this).size(),
+                    v -> startActivity(new Intent(this, StageDockActivity.class)))));
+        }
 
         entries.add(new Entry("Appearance", "Font", row("Font: " + Config.getFontChoice(this).label,
                 v -> startActivity(new Intent(this, FontActivity.class)))));
@@ -147,8 +154,45 @@ entries.add(new Entry("Appearance", "Home screen art", row("Home screen art",
                 currentSection = entry.section;
                 root.addView(sectionHeader(currentSection));
             }
+            if (Skin.cur().stage) addIcon(entry);
             root.addView(entry.view);
         }
+    }
+
+    /** Stage: each row of the settings home leads with a tile. */
+    private void addIcon(Entry entry) {
+        if (!(entry.view instanceof TextView)) return;
+        String key = entry.sortKey.replaceFirst("^\\d+ ", "");
+        int[] colours = {0xFF8A94A6, 0xFF4B5565};
+        String icon = StageIcon.LAYOUT;
+        switch (key) {
+            case "Home style": icon = StageIcon.LAYOUT; colours = new int[]{0xFF6D5EF5, 0xFF3B2DB8}; break;
+            case "Computers": icon = StageIcon.SERVER; colours = new int[]{0xFF4C8DFF, 0xFF2753D6}; break;
+            case "Dock apps": icon = StageIcon.GRID; break;
+            case "Tips, quotes and warnings": icon = StageIcon.PENCIL; colours = new int[]{0xFF6D5EF5, 0xFF3B2DB8}; break;
+            case "Home screen art": icon = StageIcon.IMAGE; colours = new int[]{0xFFB46BFF, 0xFF6D5EF5}; break;
+            case "Change home app": icon = StageIcon.ARROW_UP; break;
+            case "Font": icon = StageIcon.FILE; break;
+            case "Keyboard": icon = StageIcon.COMMAND; break;
+            case "Flagged apps": icon = StageIcon.PULSE; colours = new int[]{0xFFFFB347, 0xFFE08A12}; break;
+            case "Hide apps from app list": icon = StageIcon.CLOSE; break;
+            case "Time blocks": icon = StageIcon.CHECK_CIRCLE; colours = new int[]{0xFF2FCB8E, 0xFF128F63}; break;
+            case "App access": icon = StageIcon.CHECK; colours = new int[]{0xFF2FCB8E, 0xFF128F63}; break;
+            case "Notes": icon = StageKind.NOTES.icon; colours = tint(StageKind.NOTES); break;
+            case "To-do": icon = StageKind.TODO.icon; colours = tint(StageKind.TODO); break;
+            case "Voice recorder": icon = StageKind.RECORDER.icon; colours = tint(StageKind.RECORDER); break;
+            case "Vault": icon = StageKind.VAULT.icon; colours = tint(StageKind.VAULT); break;
+            case "Locker": icon = StageIcon.LOCK; break;
+            case "Search": icon = StageIcon.SEARCH; colours = new int[]{0xFF4C8DFF, 0xFF2753D6}; break;
+            case "Dev": icon = StageKind.SHELL.icon; colours = tint(StageKind.SHELL); break;
+            default: icon = StageIcon.CHIP; break;
+        }
+        ((TextView) entry.view).setCompoundDrawables(
+                StageViews.tileDrawable(this, colours[0], colours[1], icon, 30), null, null, null);
+    }
+
+    private static int[] tint(StageKind kind) {
+        return new int[]{kind.top, kind.bottom};
     }
 
     /** The extras that need WRITE_SECURE_SETTINGS; only offered in Nerd mode. */
@@ -207,7 +251,7 @@ private TextView sectionHeader(String label) {
         background.addState(new int[]{android.R.attr.state_pressed}, UiKit.pressedFill());
         background.setEnterFadeDuration(120);
         background.setExitFadeDuration(120);
-        background.addState(new int[]{}, new ColorDrawable(Color.BLACK));
+        background.addState(new int[]{}, new ColorDrawable(Skin.cur().bg));
         view.setBackground(background);
 
         view.setOnClickListener(listener);

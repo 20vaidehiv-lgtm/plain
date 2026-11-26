@@ -89,7 +89,7 @@ public class VaultActivity extends Activity {
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         root = new FrameLayout(this);
-        root.setBackgroundColor(Color.BLACK);
+        root.setBackgroundColor(Skin.cur().bg);
         setContentView(root, new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         renderState();
@@ -276,7 +276,7 @@ public class VaultActivity extends Activity {
         Typeface font = Fonts.current(this);
         LinearLayout column = new LinearLayout(this);
         column.setOrientation(LinearLayout.VERTICAL);
-        column.setBackgroundColor(Color.BLACK);
+        column.setBackgroundColor(Skin.cur().bg);
 
         LinearLayout bar = new LinearLayout(this);
         bar.setOrientation(LinearLayout.HORIZONTAL);
@@ -310,7 +310,7 @@ public class VaultActivity extends Activity {
         searchField.setTypeface(font);
         searchField.setTextSize(15);
         searchField.setSingleLine(true);
-        searchField.setBackgroundColor(Color.BLACK);
+        searchField.setBackgroundColor(Skin.cur().bg);
         searchField.setPadding(48, 20, 48, 20);
         searchField.setInputType(InputType.TYPE_CLASS_TEXT);
         searchField.addTextChangedListener(new TextWatcher() {
@@ -344,7 +344,7 @@ public class VaultActivity extends Activity {
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
 
         list = new ListView(this);
-        list.setBackgroundColor(Color.BLACK);
+        list.setBackgroundColor(Skin.cur().bg);
         list.setDivider(null);
         list.setDividerHeight(0);
         list.setOverScrollMode(View.OVER_SCROLL_NEVER);
@@ -1060,7 +1060,7 @@ public class VaultActivity extends Activity {
         LinearLayout overlay = new LinearLayout(this);
         overlay.setOrientation(LinearLayout.VERTICAL);
         overlay.setGravity(Gravity.CENTER);
-        overlay.setBackgroundColor(Color.BLACK);
+        overlay.setBackgroundColor(Skin.cur().bg);
         overlay.setClickable(true);
 
         overlay.addView(UiKit.spinner(this));
@@ -1237,7 +1237,7 @@ public class VaultActivity extends Activity {
         bg.addState(new int[]{android.R.attr.state_pressed}, UiKit.pressedFill());
         bg.setEnterFadeDuration(120);
         bg.setExitFadeDuration(120);
-        bg.addState(new int[]{}, new ColorDrawable(Color.BLACK));
+        bg.addState(new int[]{}, new ColorDrawable(Skin.cur().bg));
         return bg;
     }
 
@@ -1320,7 +1320,7 @@ public class VaultActivity extends Activity {
             }
 
             holder.check.setVisibility(selecting ? View.VISIBLE : View.GONE);
-            holder.check.setText(selected.contains(entry.docId) ? "[x]" : "[ ]");
+            UiKit.mark(holder.check, selected.contains(entry.docId));
 
             holder.thumb.setTag(entry.docId);
             holder.thumb.setImageDrawable(null);

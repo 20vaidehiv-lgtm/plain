@@ -37,7 +37,7 @@ final class CompassPanel implements SensorEventListener {
 
     CompassPanel(Context context) {
         root = new FrameLayout(context);
-        root.setBackgroundColor(Color.BLACK);
+        root.setBackgroundColor(Skin.cur().bg);
 
         // Dial + reading + strength grouped as one vertically-stacked block (not three
         // independently bottom/center-anchored overlays) — anchoring reading/strength to the

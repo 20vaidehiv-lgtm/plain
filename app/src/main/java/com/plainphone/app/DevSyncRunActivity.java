@@ -36,7 +36,7 @@ public class DevSyncRunActivity extends Activity {
         root.setOrientation(LinearLayout.VERTICAL);
         root.setPadding(48, 24, 48, 24);
         scroller = new ScrollView(this);
-        scroller.setBackgroundColor(Color.BLACK);
+        scroller.setBackgroundColor(Skin.cur().bg);
         scroller.addView(root, new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         UiKit.screen(this, pair.label != null && !pair.label.isEmpty() ? pair.label : "Sync pair", scroller);

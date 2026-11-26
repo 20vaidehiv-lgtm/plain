@@ -24,7 +24,7 @@ public class VaultChangePasswordActivity extends Activity {
         }
 
         root = new FrameLayout(this);
-        root.setBackgroundColor(Color.BLACK);
+        root.setBackgroundColor(Skin.cur().bg);
         setContentView(root);
 
         showCurrentGate();

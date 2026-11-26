@@ -56,7 +56,7 @@ public class DevShellsActivity extends Activity implements DevService.StateListe
 
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
-        col.setBackgroundColor(Color.BLACK);
+        col.setBackgroundColor(Skin.cur().bg);
 
         // Selection bar on top, like the home Workspace section.
         bar = new SelectionBar(this);

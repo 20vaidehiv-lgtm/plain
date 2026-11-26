@@ -37,7 +37,7 @@ public class ChessPuzzleListActivity extends Activity implements SelBarHost {
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(Color.BLACK);
+        root.setBackgroundColor(Skin.cur().bg);
 
         headerRow = UiKit.header(this, "All puzzles");
         root.addView(headerRow, new LinearLayout.LayoutParams(
@@ -156,7 +156,7 @@ public class ChessPuzzleListActivity extends Activity implements SelBarHost {
         bg.addState(new int[]{android.R.attr.state_pressed}, UiKit.pressedFill());
         bg.setEnterFadeDuration(120);
         bg.setExitFadeDuration(120);
-        bg.addState(new int[]{}, new ColorDrawable(Color.BLACK));
+        bg.addState(new int[]{}, new ColorDrawable(Skin.cur().bg));
         row.setBackground(bg);
         row.addView(text(16, Color.WHITE));
         TextView sub = text(12, 0xFF8A8A8A);

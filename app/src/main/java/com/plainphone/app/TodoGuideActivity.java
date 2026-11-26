@@ -53,7 +53,7 @@ public class TodoGuideActivity extends Activity {
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(Color.BLACK);
+        root.setBackgroundColor(Skin.cur().bg);
         root.setPadding(48, 40, 48, 56);
 
         TextView heading = new TextView(this);
@@ -85,7 +85,7 @@ public class TodoGuideActivity extends Activity {
         }
 
         ScrollView scroller = new ScrollView(this);
-        scroller.setBackgroundColor(Color.BLACK);
+        scroller.setBackgroundColor(Skin.cur().bg);
         scroller.addView(root, new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         UiKit.screen(this, "To-do guide", scroller);

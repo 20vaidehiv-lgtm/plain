@@ -456,7 +456,7 @@ final class MovesGrid extends LinearLayout {
         android.graphics.drawable.StateListDrawable bg = new android.graphics.drawable.StateListDrawable();
         bg.addState(new int[]{android.R.attr.state_pressed},
                 new android.graphics.drawable.ColorDrawable(Color.DKGRAY));
-        bg.addState(new int[]{}, new android.graphics.drawable.ColorDrawable(Color.BLACK));
+        bg.addState(new int[]{}, new android.graphics.drawable.ColorDrawable(Skin.cur().bg));
         row.setBackground(bg);
         row.setOnClickListener(listener);
         return row;

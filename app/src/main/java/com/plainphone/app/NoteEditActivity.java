@@ -42,7 +42,7 @@ public class NoteEditActivity extends Activity {
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(Color.BLACK);
+        root.setBackgroundColor(Skin.cur().bg);
 
         titleInput = new EditText(this);
         titleInput.setBackground(null);

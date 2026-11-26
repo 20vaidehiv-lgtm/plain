@@ -54,13 +54,13 @@ public class AppPickerActivity extends Activity {
         }
 
         listView = new ListView(this);
-        listView.setBackgroundColor(Color.BLACK);
+        listView.setBackgroundColor(Skin.cur().bg);
         listView.setDivider(null);
         listView.setDividerHeight(0);
 
         LinearLayout screen = new LinearLayout(this);
         screen.setOrientation(LinearLayout.VERTICAL);
-        screen.setBackgroundColor(Color.BLACK);
+        screen.setBackgroundColor(Skin.cur().bg);
 
         if (banking) {
             TextView guidance = new TextView(this);
@@ -107,7 +107,7 @@ public class AppPickerActivity extends Activity {
 
                     label = new TextView(AppPickerActivity.this);
                     label.setTextColor(Color.WHITE);
-                    label.setTextSize(20);
+                    label.setTextSize(Skin.pick(20, 16));
                     label.setTypeface(font);
                     row.addView(label, new LinearLayout.LayoutParams(
                             0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
@@ -121,7 +121,7 @@ public class AppPickerActivity extends Activity {
                 }
                 boolean picked = current().contains(apps.get(position).activityInfo.packageName);
                 label.setText(labels.get(position));
-                mark.setText(picked ? "[x]" : "[ ]");
+                UiKit.mark(mark, picked);
                 mark.setTextColor(picked ? Color.WHITE : Color.GRAY);
                 return row;
             }
@@ -181,7 +181,7 @@ public class AppPickerActivity extends Activity {
         drawable.addState(new int[]{android.R.attr.state_pressed}, UiKit.pressedFill());
         drawable.setEnterFadeDuration(120);
         drawable.setExitFadeDuration(120);
-        drawable.addState(new int[]{}, new ColorDrawable(Color.BLACK));
+        drawable.addState(new int[]{}, new ColorDrawable(Skin.cur().bg));
         return drawable;
     }
 

@@ -105,7 +105,7 @@ final class ChessPuzzlesPanel {
     private View buildHome() {
         LinearLayout col = new LinearLayout(host);
         col.setOrientation(LinearLayout.VERTICAL);
-        col.setBackgroundColor(Color.BLACK);
+        col.setBackgroundColor(Skin.cur().bg);
 
         jobCard = new LinearLayout(host);
         ((LinearLayout) jobCard).setOrientation(LinearLayout.VERTICAL);
@@ -268,7 +268,7 @@ final class ChessPuzzlesPanel {
         playBg.addState(new int[]{android.R.attr.state_pressed}, UiKit.pressedFill());
         playBg.setEnterFadeDuration(120);
         playBg.setExitFadeDuration(120);
-        playBg.addState(new int[]{}, new ColorDrawable(Color.BLACK));
+        playBg.addState(new int[]{}, new ColorDrawable(Skin.cur().bg));
         play.setBackground(playBg);
         play.setOnClickListener(v -> {
             dialog.dismiss();
@@ -460,7 +460,7 @@ final class ChessPuzzlesPanel {
         bg.addState(new int[]{android.R.attr.state_pressed}, UiKit.pressedFill());
         bg.setEnterFadeDuration(120);
         bg.setExitFadeDuration(120);
-        bg.addState(new int[]{}, new ColorDrawable(Color.BLACK));
+        bg.addState(new int[]{}, new ColorDrawable(Skin.cur().bg));
         row.setBackground(bg);
         row.setOnClickListener(onClick);
         return row;
@@ -471,7 +471,7 @@ final class ChessPuzzlesPanel {
     private View buildSolve() {
         ScrollView panel = new ScrollView(host);
         panel.setFillViewport(true);
-        panel.setBackgroundColor(Color.BLACK);
+        panel.setBackgroundColor(Skin.cur().bg);
         LinearLayout content = new LinearLayout(host);
         content.setOrientation(LinearLayout.VERTICAL);
         content.setGravity(Gravity.CENTER_HORIZONTAL);

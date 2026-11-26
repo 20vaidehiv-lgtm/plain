@@ -76,7 +76,7 @@ final class ProcSurface extends LinearLayout {
         this.ctx = ctx;
         this.font = Fonts.cascadiaMono(ctx);
         setOrientation(VERTICAL);
-        setBackgroundColor(Color.BLACK);
+        setBackgroundColor(Skin.cur().bg);
 
         statsPanel = new LinearLayout(ctx);
         statsPanel.setOrientation(LinearLayout.VERTICAL);
@@ -94,7 +94,7 @@ final class ProcSurface extends LinearLayout {
         addView(buildSearch());
 
         headerRow = tableRow();
-        headerRow.setBackgroundColor(Color.BLACK);
+        headerRow.setBackgroundColor(Skin.cur().bg);
         addView(headerRow, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         addView(rule(), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 1));
@@ -107,7 +107,7 @@ final class ProcSurface extends LinearLayout {
 
         FrameLayout tableWrap = new FrameLayout(ctx);
         procList = new android.widget.ListView(ctx);
-        procList.setBackgroundColor(Color.BLACK);
+        procList.setBackgroundColor(Skin.cur().bg);
         procList.setDivider(null);
         procList.setDividerHeight(0);
         procList.setVerticalScrollBarEnabled(false);
@@ -270,7 +270,7 @@ final class ProcSurface extends LinearLayout {
         LinearLayout wrap = new LinearLayout(ctx);
         wrap.setOrientation(LinearLayout.HORIZONTAL);
         wrap.setPadding(dp(20), dp(8), dp(20), dp(8));
-        wrap.setBackgroundColor(Color.BLACK);
+        wrap.setBackgroundColor(Skin.cur().bg);
 
         LinearLayout row = new LinearLayout(ctx);
         row.setOrientation(LinearLayout.HORIZONTAL);
@@ -444,7 +444,7 @@ final class ProcSurface extends LinearLayout {
                 bg.addState(new int[]{android.R.attr.state_pressed}, UiKit.pressedFill());
                 bg.setEnterFadeDuration(120);
                 bg.setExitFadeDuration(120);
-                bg.addState(new int[]{}, new ColorDrawable(Color.BLACK));
+                bg.addState(new int[]{}, new ColorDrawable(Skin.cur().bg));
                 row.setBackground(bg);
                 cells = new TextView[COL_LABEL.length];
                 int[] colors = {Color.WHITE, Color.WHITE, 0xFF8B8B8B, 0xFF8B8B8B, Color.WHITE};

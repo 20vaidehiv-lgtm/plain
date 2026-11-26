@@ -36,7 +36,7 @@ final class NotesPanel extends PluginPanel {
     void afterRoot() {
         editor = new LinearLayout(ctx);
         editor.setOrientation(LinearLayout.VERTICAL);
-        editor.setBackgroundColor(Color.BLACK);
+        editor.setBackgroundColor(Skin.cur().bg);
         editor.setVisibility(View.GONE);
 
         TextView back = new TextView(ctx);

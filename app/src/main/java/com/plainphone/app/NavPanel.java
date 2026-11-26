@@ -27,7 +27,7 @@ final class NavPanel {
 
     NavPanel(Activity activity) {
         root = new FrameLayout(activity);
-        root.setBackgroundColor(Color.BLACK);
+        root.setBackgroundColor(Skin.cur().bg);
 
         LinearLayout root2 = new LinearLayout(activity);
         root2.setOrientation(LinearLayout.VERTICAL);

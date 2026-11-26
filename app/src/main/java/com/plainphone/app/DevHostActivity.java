@@ -54,9 +54,9 @@ public class DevHostActivity extends Activity implements DevService.StateListene
         font = Fonts.current(this);
         root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(Color.BLACK);
+        root.setBackgroundColor(Skin.cur().bg);
         ScrollView scroller = new ScrollView(this);
-        scroller.setBackgroundColor(Color.BLACK);
+        scroller.setBackgroundColor(Skin.cur().bg);
         scroller.addView(root, new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         UiKit.screen(this, host.label, scroller);
@@ -179,7 +179,7 @@ public class DevHostActivity extends Activity implements DevService.StateListene
         bg.addState(new int[]{android.R.attr.state_pressed}, UiKit.pressedFill());
         bg.setEnterFadeDuration(120);
         bg.setExitFadeDuration(120);
-        bg.addState(new int[]{}, new ColorDrawable(Color.BLACK));
+        bg.addState(new int[]{}, new ColorDrawable(Skin.cur().bg));
         row.setBackground(bg);
         row.setEnabled(enabled);
         row.setAlpha(enabled ? 1f : 0.4f);
@@ -205,7 +205,7 @@ public class DevHostActivity extends Activity implements DevService.StateListene
         bg.addState(new int[]{android.R.attr.state_pressed}, UiKit.pressedFill());
         bg.setEnterFadeDuration(120);
         bg.setExitFadeDuration(120);
-        bg.addState(new int[]{}, new ColorDrawable(Color.BLACK));
+        bg.addState(new int[]{}, new ColorDrawable(Skin.cur().bg));
         t.setBackground(bg);
         t.setOnClickListener(tap);
         return t;

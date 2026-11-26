@@ -38,7 +38,7 @@ public class CloudPanelActivity extends Activity {
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(Color.BLACK);
+        root.setBackgroundColor(Skin.cur().bg);
 
         LinearLayout header = UiKit.header(this, content.title());
         View[] buttons = content.titleButtons(this);

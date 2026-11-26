@@ -99,9 +99,28 @@ public abstract class StepperActivity extends Activity {
         font = Fonts.current(this);
         if (listStyle()) {
             renderList();
+        } else if (Skin.cur().stage) {
+            renderStage();
         } else {
             renderKeypad();
         }
+    }
+
+    private void renderStage() {
+        StagePicker.Setting s = new StagePicker.Setting();
+        s.title = title();
+        s.unit = unitLabel();
+        s.min = min();
+        s.max = max();
+        s.step = Math.max(1, step());
+        s.presets = chips();
+        s.value = this::currentValue;
+        s.presetLabel = this::chipText;
+        s.save = this::save;
+        s.topRow = topRowLabel();
+        s.topRowOn = this::topRowActive;
+        s.onTopRow = this::onTopRow;
+        StagePicker.show(this, s);
     }
 
     // --- keypad UI ---------------------------------------------------
@@ -111,7 +130,7 @@ public abstract class StepperActivity extends Activity {
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(Color.BLACK);
+        root.setBackgroundColor(Skin.cur().bg);
 
         if (topRowLabel() != null) {
             root.addView(topRow());
@@ -338,7 +357,7 @@ public abstract class StepperActivity extends Activity {
         bg.addState(new int[]{android.R.attr.state_pressed}, UiKit.pressedFill());
         bg.setEnterFadeDuration(120);
         bg.setExitFadeDuration(120);
-        bg.addState(new int[]{}, new ColorDrawable(Color.BLACK));
+        bg.addState(new int[]{}, new ColorDrawable(Skin.cur().bg));
         return bg;
     }
 
@@ -347,7 +366,7 @@ public abstract class StepperActivity extends Activity {
         bg.addState(new int[]{android.R.attr.state_pressed}, UiKit.pressedFill());
         bg.setEnterFadeDuration(120);
         bg.setExitFadeDuration(120);
-        bg.addState(new int[]{}, new ColorDrawable(Color.BLACK));
+        bg.addState(new int[]{}, new ColorDrawable(Skin.cur().bg));
         return bg;
     }
 
@@ -356,7 +375,7 @@ public abstract class StepperActivity extends Activity {
     private void renderList() {
         LinearLayout list = new LinearLayout(this);
         list.setOrientation(LinearLayout.VERTICAL);
-        list.setBackgroundColor(Color.BLACK);
+        list.setBackgroundColor(Skin.cur().bg);
 
         listValues = values();
         listRows = new TextView[listValues.length];
@@ -377,7 +396,7 @@ public abstract class StepperActivity extends Activity {
         highlightListRow(current);
 
         ScrollView scroller = new ScrollView(this);
-        scroller.setBackgroundColor(Color.BLACK);
+        scroller.setBackgroundColor(Skin.cur().bg);
         scroller.addView(list, new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         UiKit.screen(this, title(), scroller);
@@ -392,9 +411,9 @@ public abstract class StepperActivity extends Activity {
     private void highlightListRow(int value) {
         for (int i = 0; i < listValues.length; i++) {
             boolean selected = listValues[i] == value;
-            listRows[i].setTextColor(selected ? Color.BLACK : Color.WHITE);
+            listRows[i].setTextColor(selected ? Skin.cur().onAccent : Skin.cur().ink);
             if (selected) {
-                listRows[i].setBackgroundColor(Color.WHITE);
+                listRows[i].setBackgroundColor(Skin.cur().accent);
             } else {
                 listRows[i].setBackground(pressBackground());
             }

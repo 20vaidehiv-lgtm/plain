@@ -56,7 +56,7 @@ public class TimeBlockGateActivity extends Activity {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
         root.setGravity(Gravity.CENTER);
-        root.setBackgroundColor(Color.BLACK);
+        root.setBackgroundColor(Skin.cur().bg);
         root.setPadding(48, 48, 48, 48);
 
         TextView text = new TextView(this);

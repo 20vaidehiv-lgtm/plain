@@ -139,7 +139,7 @@ public class RecordingPlayerActivity extends Activity {
 
         LinearLayout outer = new LinearLayout(this);
         outer.setOrientation(LinearLayout.VERTICAL);
-        outer.setBackgroundColor(Color.BLACK);
+        outer.setBackgroundColor(Skin.cur().bg);
         LinearLayout headerBar = UiKit.header(this, title);
         TextView stopBtn = new TextView(this);
         stopBtn.setText("■");
@@ -164,7 +164,7 @@ public class RecordingPlayerActivity extends Activity {
 
         LinearLayout content = new LinearLayout(this);
         content.setOrientation(LinearLayout.VERTICAL);
-        content.setBackgroundColor(Color.BLACK);
+        content.setBackgroundColor(Skin.cur().bg);
         content.setPadding(48, 24, 48, 44);
         outer.addView(content, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));

@@ -37,9 +37,9 @@ public class DevAccountsActivity extends Activity {
         font = Fonts.current(this);
         root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(Color.BLACK);
+        root.setBackgroundColor(Skin.cur().bg);
         ScrollView scroller = new ScrollView(this);
-        scroller.setBackgroundColor(Color.BLACK);
+        scroller.setBackgroundColor(Skin.cur().bg);
         scroller.addView(root, new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         UiKit.screen(this, "Dev accounts", scroller);
@@ -143,7 +143,7 @@ public class DevAccountsActivity extends Activity {
         mark.setTextSize(14);
         mark.setTypeface(font);
         boolean on = a.isWatched(key);
-        mark.setText(on ? "[x]" : "[ ]");
+        UiKit.mark(mark, on);
         mark.setTextColor(on ? Color.WHITE : 0xFF484848);
         r.addView(mark);
 
@@ -151,7 +151,7 @@ public class DevAccountsActivity extends Activity {
             a.toggleWatch(key);
             a.save(this, null);
             boolean now = a.isWatched(key);
-            mark.setText(now ? "[x]" : "[ ]");
+            UiKit.mark(mark, now);
             mark.setTextColor(now ? Color.WHITE : 0xFF484848);
         });
         return r;
@@ -271,7 +271,7 @@ public class DevAccountsActivity extends Activity {
         bg.addState(new int[]{android.R.attr.state_pressed}, UiKit.pressedFill());
         bg.setEnterFadeDuration(120);
         bg.setExitFadeDuration(120);
-        bg.addState(new int[]{}, new ColorDrawable(Color.BLACK));
+        bg.addState(new int[]{}, new ColorDrawable(Skin.cur().bg));
         return bg;
     }
 

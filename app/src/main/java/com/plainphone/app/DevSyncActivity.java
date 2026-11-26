@@ -26,7 +26,7 @@ public class DevSyncActivity extends Activity {
 
         LinearLayout col = new LinearLayout(this);
         col.setOrientation(LinearLayout.VERTICAL);
-        col.setBackgroundColor(Color.BLACK);
+        col.setBackgroundColor(Skin.cur().bg);
 
         list = new SectionListView(this);
         list.setLongPress(row -> {

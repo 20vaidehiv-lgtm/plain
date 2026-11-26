@@ -23,14 +23,19 @@ public class TimeBlocksActivity extends Activity {
     private ListView listView;
     private ArrayAdapter<TimeBlock> adapter;
     private List<TimeBlock> blocks;
+    private android.widget.LinearLayout stageColumn;   // Stage only
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        if (Skin.cur().stage) {
+            stageColumn = StageForm.screen(this, "Time blocks");
+            return;
+        }
         Typeface georgia = Fonts.current(this);
 
         listView = new ListView(this);
-        listView.setBackgroundColor(Color.BLACK);
+        listView.setBackgroundColor(Skin.cur().bg);
         listView.setDivider(null);
         listView.setDividerHeight(0);
         listView.addHeaderView(newBlockRow(georgia), null, false);
@@ -82,6 +87,10 @@ public class TimeBlocksActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
+        if (stageColumn != null) {
+            StageTimeBlocks.list(this, stageColumn, this::addBlock);
+            return;
+        }
         blocks.clear();
         blocks.addAll(Config.getTimeBlocks(this));
         adapter.notifyDataSetChanged();
@@ -96,16 +105,18 @@ public class TimeBlocksActivity extends Activity {
         row.setGravity(Gravity.START);
         row.setTypeface(georgia);
         row.setBackground(rowBackground());
-        row.setOnClickListener(v -> {
-            TimeBlock block = TimeBlock.create();
-            List<TimeBlock> all = Config.getTimeBlocks(this);
-            all.add(block);
-            Config.setTimeBlocks(this, all);
-            Intent intent = new Intent(this, TimeBlockEditActivity.class);
-            intent.putExtra("blockId", block.id);
-            startActivity(intent);
-        });
+        row.setOnClickListener(v -> addBlock());
         return row;
+    }
+
+    private void addBlock() {
+        TimeBlock block = TimeBlock.create();
+        List<TimeBlock> all = Config.getTimeBlocks(this);
+        all.add(block);
+        Config.setTimeBlocks(this, all);
+        Intent intent = new Intent(this, TimeBlockEditActivity.class);
+        intent.putExtra("blockId", block.id);
+        startActivity(intent);
     }
 
     private Drawable rowBackground() {
@@ -113,7 +124,7 @@ public class TimeBlocksActivity extends Activity {
         drawable.addState(new int[]{android.R.attr.state_pressed}, UiKit.pressedFill());
         drawable.setEnterFadeDuration(120);
         drawable.setExitFadeDuration(120);
-        drawable.addState(new int[]{}, new ColorDrawable(Color.BLACK));
+        drawable.addState(new int[]{}, new ColorDrawable(Skin.cur().bg));
         return drawable;
     }
 }

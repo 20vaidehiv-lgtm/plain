@@ -80,7 +80,7 @@ public class SandboxActivity extends Activity {
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(Color.BLACK);
+        root.setBackgroundColor(Skin.cur().bg);
         int pad = dp(12);
         root.setPadding(pad, pad, pad, pad);
 

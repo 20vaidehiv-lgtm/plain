@@ -36,7 +36,7 @@ final class ChessPanel implements PanelContent {
         LinearLayout content = new LinearLayout(host);
         content.setOrientation(LinearLayout.VERTICAL);
         content.setPadding(UiKit.dp(host, 18), UiKit.dp(host, 8), UiKit.dp(host, 18), UiKit.dp(host, 22));
-        content.setBackgroundColor(Color.BLACK);
+        content.setBackgroundColor(Skin.cur().bg);
 
         board = new ChessBoardView(host, this::updateUi, this::updateEngineLinesOnly);
         board.setPieceTheme(selectedPieces);
@@ -131,7 +131,7 @@ final class ChessPanel implements PanelContent {
 
         ScrollView scroll = new ScrollView(host);
         scroll.setFillViewport(true);
-        scroll.setBackgroundColor(Color.BLACK);
+        scroll.setBackgroundColor(Skin.cur().bg);
         scroll.addView(content, new ScrollView.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         return scroll;

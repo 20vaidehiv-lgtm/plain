@@ -56,7 +56,7 @@ public class ChessLibraryActivity extends Activity {
 
         LinearLayout content = new LinearLayout(this);
         content.setOrientation(LinearLayout.VERTICAL);
-        content.setBackgroundColor(Color.BLACK);
+        content.setBackgroundColor(Skin.cur().bg);
 
         EditText search = new EditText(this);
         UiKit.style(this, search);
@@ -178,7 +178,7 @@ public class ChessLibraryActivity extends Activity {
         bg.addState(new int[]{android.R.attr.state_pressed}, UiKit.pressedFill());
         bg.setEnterFadeDuration(120);
         bg.setExitFadeDuration(120);
-        bg.addState(new int[]{}, new ColorDrawable(Color.BLACK));
+        bg.addState(new int[]{}, new ColorDrawable(Skin.cur().bg));
         row.setBackground(bg);
         row.addView(text(16, Color.WHITE));
         TextView meta = text(12, 0xFF6E6E6E);

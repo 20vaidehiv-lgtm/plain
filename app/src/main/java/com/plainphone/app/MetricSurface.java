@@ -51,7 +51,7 @@ abstract class MetricSurface extends LinearLayout {
         this.ctx = ctx;
         this.font = Fonts.cascadiaMono(ctx);
         setOrientation(VERTICAL);
-        setBackgroundColor(Color.BLACK);
+        setBackgroundColor(Skin.cur().bg);
 
         FrameLayout wrap = new FrameLayout(ctx);
         ScrollView scroll = new ScrollView(ctx);

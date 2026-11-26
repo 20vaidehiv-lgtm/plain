@@ -77,7 +77,7 @@ final class AreasPanel implements SelBarHost {
 
         outer = new LinearLayout(activity);
         outer.setOrientation(LinearLayout.VERTICAL);
-        outer.setBackgroundColor(Color.BLACK);
+        outer.setBackgroundColor(Skin.cur().bg);
 
         bar = new SelectionBar(activity);
         outer.addView(bar, new LinearLayout.LayoutParams(
@@ -180,7 +180,7 @@ final class AreasPanel implements SelBarHost {
         background.addState(new int[]{android.R.attr.state_pressed}, UiKit.pressedFill());
         background.setEnterFadeDuration(120);
         background.setExitFadeDuration(120);
-        background.addState(new int[]{}, new ColorDrawable(Color.BLACK));
+        background.addState(new int[]{}, new ColorDrawable(Skin.cur().bg));
         row.setBackground(background);
 
         if (selecting) {

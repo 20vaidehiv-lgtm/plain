@@ -49,7 +49,7 @@ public class TipsListEditActivity extends Activity {
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(Color.BLACK);
+        root.setBackgroundColor(Skin.cur().bg);
 
         header = new TextView(this);
         header.setTextColor(Color.GRAY);
@@ -62,7 +62,7 @@ public class TipsListEditActivity extends Activity {
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
 
         input = new EditText(this);
-        input.setBackgroundColor(Color.BLACK);
+        input.setBackgroundColor(Skin.cur().bg);
         input.setTextColor(Color.WHITE);
         input.setHintTextColor(Color.GRAY);
         input.setHint(quotes ? "One quote per line" : "One tip per line");

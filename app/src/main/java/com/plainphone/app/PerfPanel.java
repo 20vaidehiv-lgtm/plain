@@ -51,7 +51,7 @@ final class PerfPanel implements PanelContent {
 
         LinearLayout root = new LinearLayout(ctx);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(Color.BLACK);
+        root.setBackgroundColor(Skin.cur().bg);
         root.addView(buildTabStrip(ctx), new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
 
@@ -105,7 +105,7 @@ final class PerfPanel implements PanelContent {
         LinearLayout strip = new LinearLayout(ctx);
         strip.setOrientation(LinearLayout.HORIZONTAL);
         strip.setGravity(Gravity.CENTER);
-        strip.setBackgroundColor(Color.BLACK);
+        strip.setBackgroundColor(Skin.cur().bg);
         strip.addView(chevLeft, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT));
         strip.addView(scroller, new LinearLayout.LayoutParams(

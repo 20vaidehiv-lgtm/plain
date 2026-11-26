@@ -30,13 +30,14 @@ public class OnboardingActivity extends Activity {
         }
 
         ScrollView scroll = new ScrollView(this);
-        scroll.setBackgroundColor(Color.BLACK);
+        scroll.setBackgroundColor(Skin.cur().bg);
 
         content = new LinearLayout(this);
         content.setOrientation(LinearLayout.VERTICAL);
         content.setPadding(48, 64, 48, 64);
         scroll.addView(content);
 
+        if (Skin.cur().stage) scroll.setFitsSystemWindows(true);
         setContentView(scroll);
         renderStep();
     }
@@ -50,7 +51,10 @@ public class OnboardingActivity extends Activity {
 
     private void renderStep() {
         content.removeAllViews();
+        boolean stage = Skin.cur().stage;
         Typeface georgia = Fonts.current(this);
+
+        if (stage) content.addView(progress());
 
         TextView title = new TextView(this);
         title.setTextColor(Color.WHITE);
@@ -58,6 +62,10 @@ public class OnboardingActivity extends Activity {
         title.setTypeface(georgia);
         title.setPadding(0, 0, 0, 32);
         content.addView(title);
+        if (stage) {
+            title.setTextSize(28);
+            title.setTypeface(StageUi.font(this, 800));
+        }
 
         TextView body = new TextView(this);
         body.setTextColor(Color.WHITE);
@@ -65,6 +73,10 @@ public class OnboardingActivity extends Activity {
         body.setTypeface(georgia);
         body.setPadding(0, 0, 0, 48);
         content.addView(body);
+        if (stage) {
+            body.setTextColor(0xCCFFFFFF);
+            body.setLineSpacing(0f, 1.2f);
+        }
 
         switch (step) {
             case 0:
@@ -126,10 +138,33 @@ public class OnboardingActivity extends Activity {
         button.setText(label);
         UiKit.style(this, button);
         button.setOnClickListener(listener);
+        boolean stage = Skin.cur().stage;
         LinearLayout.LayoutParams params = new LinearLayout.LayoutParams(
-                LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
+                stage ? LinearLayout.LayoutParams.MATCH_PARENT : LinearLayout.LayoutParams.WRAP_CONTENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT);
         params.topMargin = 24;
+        if (stage) {
+            boolean main = "Next".equals(label) || "Done".equals(label);
+            button.setTypeface(StageUi.font(this, 700));
+            button.setStateListAnimator(null);
+            button.setBackground(StageViews.pressable(this, main ? StageUi.VIOLET : StageViews.GLASS,
+                    main ? StageUi.VIOLET : StageViews.GLASS_EDGE, 15));
+        }
         content.addView(button, params);
+    }
+
+    /** Stage: one bar per step, filled up to the current one. */
+    private View progress() {
+        LinearLayout bars = new LinearLayout(this);
+        for (int i = 0; i < STEP_COUNT; i++) {
+            View bar = new View(this);
+            bar.setBackground(StageUi.glass(this, i <= step ? 0xFF8B7BFF : 0x40FFFFFF, 0, 2));
+            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, UiKit.dp(this, 4), 1f);
+            p.leftMargin = p.rightMargin = UiKit.dp(this, 3);
+            bars.addView(bar, p);
+        }
+        bars.setPadding(0, UiKit.dp(this, 24), 0, UiKit.dp(this, 22));
+        return bars;
     }
 
     private void addLink(String label, View.OnClickListener listener) {

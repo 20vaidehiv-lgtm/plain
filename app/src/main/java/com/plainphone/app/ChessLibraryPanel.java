@@ -92,7 +92,7 @@ final class ChessLibraryPanel {
 
         root = new LinearLayout(host);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(Color.BLACK);
+        root.setBackgroundColor(Skin.cur().bg);
 
         LinearLayout headIcons = new LinearLayout(host);
         headIcons.setOrientation(LinearLayout.HORIZONTAL);
@@ -518,7 +518,7 @@ final class ChessLibraryPanel {
         bg.addState(new int[]{android.R.attr.state_pressed}, UiKit.pressedFill());
         bg.setEnterFadeDuration(120);
         bg.setExitFadeDuration(120);
-        bg.addState(new int[]{}, new ColorDrawable(Color.BLACK));
+        bg.addState(new int[]{}, new ColorDrawable(Skin.cur().bg));
         row.setBackground(bg);
         // Dismissing (any way — this row, back button, outside tap) applies the filter via
         // the dialog's onDismissListener set in showFilterDialog; this row just closes it.
@@ -558,7 +558,7 @@ final class ChessLibraryPanel {
         bg.addState(new int[]{android.R.attr.state_pressed}, UiKit.pressedFill());
         bg.setEnterFadeDuration(120);
         bg.setExitFadeDuration(120);
-        bg.addState(new int[]{}, new ColorDrawable(Color.BLACK));
+        bg.addState(new int[]{}, new ColorDrawable(Skin.cur().bg));
         row.setBackground(bg);
         LinearLayout lines = new LinearLayout(host);
         lines.setOrientation(LinearLayout.VERTICAL);
@@ -866,7 +866,7 @@ final class ChessLibraryPanel {
         bg.addState(new int[]{android.R.attr.state_pressed}, UiKit.pressedFill());
         bg.setEnterFadeDuration(120);
         bg.setExitFadeDuration(120);
-        bg.addState(new int[]{}, new ColorDrawable(Color.BLACK));
+        bg.addState(new int[]{}, new ColorDrawable(Skin.cur().bg));
         row.setBackground(bg);
         row.setOnClickListener(onClick);
         return row;

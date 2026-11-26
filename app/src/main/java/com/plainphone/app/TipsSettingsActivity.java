@@ -39,10 +39,10 @@ public class TipsSettingsActivity extends Activity {
 
         root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(Color.BLACK);
+        root.setBackgroundColor(Skin.cur().bg);
 
         ScrollView scroller = new ScrollView(this);
-        scroller.setBackgroundColor(Color.BLACK);
+        scroller.setBackgroundColor(Skin.cur().bg);
         scroller.addView(root, new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         UiKit.screen(this, "Tips, quotes and warnings", scroller);
@@ -57,6 +57,15 @@ public class TipsSettingsActivity extends Activity {
     private void render() {
         font = Fonts.current(this);
         root.removeAllViews();
+
+        if (Skin.cur().stage) {
+            root.addView(sectionHeader("Stage"));
+            boolean card = StageStore.glanceCard(this);
+            root.addView(row("Card under the rail: " + (card ? "On" : "Off"), v -> {
+                StageStore.setGlanceCard(this, !card);
+                render();
+            }));
+        }
 
         root.addView(sectionHeader("Rotation"));
         int rotate = Config.getTipRotateMinutes(this);
@@ -187,7 +196,7 @@ public class TipsSettingsActivity extends Activity {
         bg.addState(new int[]{android.R.attr.state_pressed}, UiKit.pressedFill());
         bg.setEnterFadeDuration(120);
         bg.setExitFadeDuration(120);
-        bg.addState(new int[]{}, new ColorDrawable(Color.BLACK));
+        bg.addState(new int[]{}, new ColorDrawable(Skin.cur().bg));
         row.setBackground(bg);
         row.setOnClickListener(listener);
         return row;
@@ -217,7 +226,7 @@ public class TipsSettingsActivity extends Activity {
         background.addState(new int[]{android.R.attr.state_pressed}, UiKit.pressedFill());
         background.setEnterFadeDuration(120);
         background.setExitFadeDuration(120);
-        background.addState(new int[]{}, new ColorDrawable(Color.BLACK));
+        background.addState(new int[]{}, new ColorDrawable(Skin.cur().bg));
         view.setBackground(background);
 
         view.setOnClickListener(listener);

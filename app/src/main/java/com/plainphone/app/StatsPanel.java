@@ -47,7 +47,7 @@ class StatsPanel {
     StatsPanel(Activity host) {
         this.host = host;
         this.scroll = new ScrollView(host);
-        this.scroll.setBackgroundColor(Color.BLACK);
+        this.scroll.setBackgroundColor(Skin.cur().bg);
     }
 
     View view() {

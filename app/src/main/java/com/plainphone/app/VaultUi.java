@@ -183,7 +183,7 @@ final class VaultUi {
         rb.addState(new int[]{android.R.attr.state_pressed}, UiKit.pressedFill());
         rb.setEnterFadeDuration(120);
         rb.setExitFadeDuration(120);
-        rb.addState(new int[]{}, new ColorDrawable(Color.BLACK));
+        rb.addState(new int[]{}, new ColorDrawable(Skin.cur().bg));
         view.setBackground(rb);
         view.setOnClickListener(v -> onClick.run());
         return view;

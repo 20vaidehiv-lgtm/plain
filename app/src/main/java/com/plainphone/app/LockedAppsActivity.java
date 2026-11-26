@@ -52,7 +52,7 @@ public class LockedAppsActivity extends Activity {
         }
 
         listView = new ListView(this);
-        listView.setBackgroundColor(Color.BLACK);
+        listView.setBackgroundColor(Skin.cur().bg);
         listView.setDivider(null);
         listView.setDividerHeight(0);
         UiKit.screen(this, "App lock", listView);
@@ -78,7 +78,7 @@ public class LockedAppsActivity extends Activity {
 
                     label = new TextView(LockedAppsActivity.this);
                     label.setTextColor(Color.WHITE);
-                    label.setTextSize(20);
+                    label.setTextSize(Skin.pick(20, 16));
                     label.setTypeface(font);
                     label.setGravity(Gravity.START);
                     row.addView(label, new LinearLayout.LayoutParams(
@@ -96,7 +96,7 @@ public class LockedAppsActivity extends Activity {
                 String pkg = apps.get(position).activityInfo.packageName;
                 label.setText(labels.get(position));
                 boolean locked = Config.getLockedPackages(LockedAppsActivity.this).contains(pkg);
-                mark.setText(locked ? "[x]" : "[ ]");
+                UiKit.mark(mark, locked);
                 mark.setTextColor(locked ? Color.WHITE : Color.GRAY);
                 return row;
             }
@@ -136,7 +136,7 @@ public class LockedAppsActivity extends Activity {
         drawable.addState(new int[]{android.R.attr.state_pressed}, UiKit.pressedFill());
         drawable.setEnterFadeDuration(120);
         drawable.setExitFadeDuration(120);
-        drawable.addState(new int[]{}, new ColorDrawable(Color.BLACK));
+        drawable.addState(new int[]{}, new ColorDrawable(Skin.cur().bg));
         return drawable;
     }
 

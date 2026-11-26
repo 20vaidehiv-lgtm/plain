@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Marks a view in a settings column that does not belong on a Stage card. -->
+    <item name="stage_row" type="id" />
+</resources>

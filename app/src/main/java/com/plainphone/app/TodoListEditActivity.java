@@ -36,7 +36,7 @@ public class TodoListEditActivity extends Activity {
         Typeface font = Fonts.current(this);
 
         input = new EditText(this);
-        input.setBackgroundColor(Color.BLACK);
+        input.setBackgroundColor(Skin.cur().bg);
         input.setTextColor(Color.WHITE);
         input.setHintTextColor(Color.GRAY);
         input.setHint("(A) 2025-08-31 Buy milk +groceries @store");

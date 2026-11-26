@@ -27,10 +27,10 @@ public class TodoSettingsActivity extends Activity {
 
         root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(Color.BLACK);
+        root.setBackgroundColor(Skin.cur().bg);
 
         ScrollView scroller = new ScrollView(this);
-        scroller.setBackgroundColor(Color.BLACK);
+        scroller.setBackgroundColor(Skin.cur().bg);
         scroller.addView(root, new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         UiKit.screen(this, "To-do", scroller);
@@ -124,7 +124,7 @@ public class TodoSettingsActivity extends Activity {
         background.addState(new int[]{android.R.attr.state_pressed}, UiKit.pressedFill());
         background.setEnterFadeDuration(120);
         background.setExitFadeDuration(120);
-        background.addState(new int[]{}, new ColorDrawable(Color.BLACK));
+        background.addState(new int[]{}, new ColorDrawable(Skin.cur().bg));
         view.setBackground(background);
 
         view.setOnClickListener(listener);

@@ -58,7 +58,7 @@ public abstract class FrictionGateActivity extends Activity {
         countdownView = new LinearLayout(this);
         countdownView.setOrientation(LinearLayout.VERTICAL);
         countdownView.setGravity(Gravity.CENTER);
-        countdownView.setBackgroundColor(Color.BLACK);
+        countdownView.setBackgroundColor(Skin.cur().bg);
         countdownView.setPadding(48, 48, 48, 48);
 
         countdownText = new TextView(this);
@@ -69,7 +69,7 @@ public abstract class FrictionGateActivity extends Activity {
         countdownView.addView(countdownText);
 
         FrameLayout root = new FrameLayout(this);
-        root.setBackgroundColor(Color.BLACK);
+        root.setBackgroundColor(Skin.cur().bg);
         root.addView(countdownView, new FrameLayout.LayoutParams(
                 FrameLayout.LayoutParams.MATCH_PARENT, FrameLayout.LayoutParams.MATCH_PARENT));
 
