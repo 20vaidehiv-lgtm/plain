@@ -62,12 +62,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
-public class MainActivity extends Activity implements SelectionHost {
+public class MainActivity extends Activity implements SelectionHost, SearchEngine.Host {
 
-    private static final long DEVICE_SEARCH_DEBOUNCE_MS = 180;
 
     private PackageManager pm;
-    private List<ResolveInfo> allApps;
+    private AppRepository apps;
+    private final SearchEngine engine = new SearchEngine(this);
 
     private List<Object> rows;
     private SearchResultsAdapter adapter;
@@ -80,16 +80,7 @@ public class MainActivity extends Activity implements SelectionHost {
 
     private String currentQuery = "";
 
-    private TextMatch.Query currentSearch = TextMatch.prepare("");
-    private ParsedQuery parsed = QueryParser.parse("");
 
-    private String deviceQuery = "";
-    private List<SearchResult> deviceFiles = new ArrayList<>();
-    private List<SearchResult> deviceContacts = new ArrayList<>();
-    private List<SearchResult> deviceContent = new ArrayList<>();
-    private final Handler searchHandler = new Handler(Looper.getMainLooper());
-    private Runnable pendingDeviceSearch;
-    private int deviceSearchToken;
     private TextView timeBlockRow;
     private ListView listView;
     private SwipeSwitcher swipeSwitcher;
@@ -391,24 +382,16 @@ public class MainActivity extends Activity implements SelectionHost {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        IndexScheduler.schedule(this);
-        if (System.currentTimeMillis() - Config.getContentLastRun(this) > 60L * 60 * 1000) {
-            SearchJobs.startContentIndex(this);     // catch up on documents changed since the last run
-        }
-        DevSyncScheduler.schedule(this);
+        HomeDuties.onCreate(this);
         pm = getPackageManager();
-        Config.migrateArt(this);
+        apps = new AppRepository(this);
 
-        SharedPreferences onboardingPrefs = getSharedPreferences("plain", Context.MODE_PRIVATE);
-        if (!onboardingPrefs.getBoolean("onboarding_complete", false)) {
-
-            Intent intent = new Intent(this, OnboardingActivity.class);
-            intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK);
-            startActivity(intent);
+        if (!HomeDuties.onboardingComplete(this)) {
+            HomeDuties.startOnboarding(this);
             return;
         }
 
-        if (!isDefaultHomeApp()) {
+        if (!HomeDuties.isDefaultHomeApp(this)) {
 
             showSetHomeReminder();
             return;
@@ -447,15 +430,11 @@ public class MainActivity extends Activity implements SelectionHost {
             screenOffRowView.setVisibility(available ? View.VISIBLE : View.GONE);
             spacerRowView.setVisibility(available ? View.GONE : View.INVISIBLE);
         }
-        ForegroundExtras.reapplyWholeScreenMonochrome(this);
-        ForegroundExtras.resumeIfIdle(this);   // Home is showing, so no banking app is
-        ForegroundWatcher.sync(this);
-        VaultJobs.resumeIfPending(this);
+        HomeDuties.onResume(this);
         VaultJobs.addListener(vaultJobListener);
-        ImportJobs.resumeIfPending(this);
         ImportJobs.addListener(importJobListener);
         importJobListener.onImportJobChanged();   // pick up a result from while we were away
-        if (showingHomeReminder && isDefaultHomeApp()) {
+        if (showingHomeReminder && HomeDuties.isDefaultHomeApp(this)) {
             showingHomeReminder = false;
             startLoadingHomeUi();
         } else if (homeUiBuilt) {
@@ -546,7 +525,7 @@ public class MainActivity extends Activity implements SelectionHost {
         super.onDestroy();
 
         if (navPanel != null) navPanel.onDestroy();
-        searchHandler.removeCallbacksAndMessages(null);
+        engine.close();
         tipHandler.removeCallbacks(tipRotate);
         artHandler.removeCallbacks(artRotate);
         recorderTickHandler.removeCallbacks(recorderTick);
@@ -666,19 +645,13 @@ public class MainActivity extends Activity implements SelectionHost {
 
     private void refreshApps() {
         new Thread(() -> {
-            List<ResolveInfo> loaded = loadLaunchableApps();
+            List<ResolveInfo> loaded = apps.load();
             runOnUiThread(() -> {
                 if (isDestroyed() || isFinishing() || !homeUiBuilt) return;
-                allApps = loaded;
+                apps.set(loaded);
                 filter(search.getText().toString());
             });
         }).start();
-    }
-
-    private boolean isDefaultHomeApp() {
-        Intent homeIntent = new Intent(Intent.ACTION_MAIN).addCategory(Intent.CATEGORY_HOME);
-        ResolveInfo resolveInfo = pm.resolveActivity(homeIntent, PackageManager.MATCH_DEFAULT_ONLY);
-        return resolveInfo != null && getPackageName().equals(resolveInfo.activityInfo.packageName);
     }
 
     private void showSetHomeReminder() {
@@ -728,7 +701,7 @@ public class MainActivity extends Activity implements SelectionHost {
 
         showLoadingSpinner();
         new Thread(() -> {
-            List<ResolveInfo> loaded = loadLaunchableApps();
+            List<ResolveInfo> loaded = apps.load();
             runOnUiThread(() -> buildHomeUi(loaded));
         }).start();
     }
@@ -788,7 +761,7 @@ public class MainActivity extends Activity implements SelectionHost {
     }
 
     private void buildHomeUi(List<ResolveInfo> loaded) {
-        allApps = loaded;
+        apps.set(loaded);
         rows = new ArrayList<>();
         collapsedSections = Config.getCollapsedSections(this);
         homeMode = Config.getHomeMode(this);
@@ -1113,7 +1086,7 @@ public class MainActivity extends Activity implements SelectionHost {
         FileIndex.setListener(() -> {
 
             if (!currentQuery.isEmpty()) {
-                deviceQuery = "";
+                engine.invalidate();
                 filter(search.getText().toString());
             }
         });
@@ -1290,14 +1263,13 @@ public class MainActivity extends Activity implements SelectionHost {
     }
 
     private void filter(String query) {
-        parsed = QueryParser.parse(query);
-        currentSearch = parsed.core;
-        currentQuery = TextMatch.fold(query);     // operators included: it keys the cached file / contact results
-        if (adapter != null) adapter.setQuery(currentSearch);
+        engine.setQuery(query);
+        currentQuery = engine.key();
+        if (adapter != null) adapter.setQuery(engine.query());
         updateChips(query);
 
         renderRows();
-        if (!Lock.SEARCH.gateActive(this)) scheduleDeviceSearch(currentQuery);
+        if (!Lock.SEARCH.gateActive(this)) engine.scheduleDeviceSearch();
     }
 
     /** The filter chips show while searching (a query typed, or the box in focus); the active ones are the operators in the query. */
@@ -2845,7 +2817,7 @@ public class MainActivity extends Activity implements SelectionHost {
                         Lock.APPS.pinGate(this), REQUEST_APPS_UNLOCK)));
             } else {
                 if (Lock.APPS.isLocked(this)) Lock.APPS.keepUnlocked(this);
-                addGroup(SearchResult.Kind.APP, appResults(currentSearch), false);
+                addGroup(SearchResult.Kind.APP, appResults(engine.query()), false);
             }
         } else if (Lock.SEARCH.gateActive(this)) {
             rows.add(new SearchResult(SearchResult.Kind.APP, "Search is locked",
@@ -2853,7 +2825,7 @@ public class MainActivity extends Activity implements SelectionHost {
                     Lock.SEARCH.pinGate(this), REQUEST_SEARCH_UNLOCK)));
         } else {
             if (Lock.SEARCH.isLocked(this)) Lock.SEARCH.keepUnlocked(this);
-            renderSearchGroups(needle);
+            renderSearchGroups();
         }
 
         adapter.notifyDataSetChanged();
@@ -2863,37 +2835,10 @@ public class MainActivity extends Activity implements SelectionHost {
         syncHeaderCollapse();
     }
 
-    /** Run the typed search against every source, rank the answers, and lay the groups out (Best match first). */
-    private void renderSearchGroups(String needle) {
-        Map<SearchResult.Kind, List<SearchResult>> groups = new EnumMap<>(SearchResult.Kind.class);
-        for (SearchResult.Kind kind : SearchResult.Kind.values()) {
-            if (kind == SearchResult.Kind.BEST || !parsed.wants(kind)) continue;
-            List<SearchResult> results = new ArrayList<>(kind == SearchResult.Kind.APP
-                    ? appResults(currentSearch) : resultsFor(kind, needle));
-            dropFiltered(results);
-            PickStore.apply(this, results, currentSearch.folded);
-            for (SearchResult r : results) {
-                if (r.style == SearchResult.Style.BEST) r.style = SearchResult.Style.PLAIN;   // rows are reused between renders
-            }
-            groups.put(kind, results);
-        }
-        List<SearchResult> best = BestMatch.pick(groups);
-        for (SearchResult r : best) r.style = SearchResult.Style.BEST;
-        addGroup(SearchResult.Kind.BEST, best, true);
-        for (SearchResult.Kind kind : SearchResult.Kind.values()) {
-            List<SearchResult> group = groups.get(kind);
-            if (group != null) addGroup(kind, group, true);
-        }
-    }
-
-    /** Leave out results the query's minus words or date filter rule out. */
-    private void dropFiltered(List<SearchResult> results) {
-        if (parsed.excluded.isEmpty() && parsed.since <= 0) return;
-        for (java.util.Iterator<SearchResult> it = results.iterator(); it.hasNext(); ) {
-            SearchResult r = it.next();
-            String text = TextMatch.fold(r.title + " " + (r.subtitle == null ? "" : r.subtitle));
-            boolean tooOld = r.payload instanceof Note && !parsed.acceptsTime(((Note) r.payload).updatedAt);
-            if (parsed.rejects(text) || tooOld) it.remove();
+    /** Run the typed search against every source and lay the groups out (Best match first). */
+    private void renderSearchGroups() {
+        for (Map.Entry<SearchResult.Kind, List<SearchResult>> group : engine.search().entrySet()) {
+            addGroup(group.getKey(), group.getValue(), true);
         }
     }
 
@@ -2910,35 +2855,12 @@ public class MainActivity extends Activity implements SelectionHost {
 
     /** Remember what the user picked from search, then run it. */
     private void activateResult(SearchResult result) {
-        PickStore.record(this, result, currentSearch.folded);
-        result.activate();
-    }
-
-    private List<SearchResult> resultsFor(SearchResult.Kind kind, String needle) {
-        switch (kind) {
-            case ACTION: return QuickActions.results(this, parsed);
-            case NOTE: return noteResults(needle);
-            case TODO: return todoResults(needle);
-            case RECORDING: return recordingResults(needle);
-            case PLAIN: return SearchTargets.plain(this, currentSearch);
-            case SYSTEM: return SearchTargets.system(this, currentSearch);
-            case WEB: return webResults();
-            case FILE: return fileResults(needle);
-            case CONTENT: return contentResults(needle);
-            case CONTACT: return contactResults(needle);
-            case VAULT: return vaultResults(needle);
-            default: return new ArrayList<>();
-        }
+        engine.activate(result);
     }
 
     private void addGroup(SearchResult.Kind kind, List<SearchResult> results, boolean showHeader) {
         if (results.isEmpty()) return;
-        Collections.sort(results, new Comparator<SearchResult>() {
-            @Override
-            public int compare(SearchResult a, SearchResult b) {
-                return Integer.compare(a.score, b.score);
-            }
-        });
+        SearchGroups.sortByScore(results);
 
         if (!showHeader) {
             rows.addAll(results);
@@ -2958,60 +2880,7 @@ public class MainActivity extends Activity implements SelectionHost {
         renderRows();
     }
 
-    private List<SearchResult> appResults(TextMatch.Query query) {
-        List<SearchResult> results = new ArrayList<>();
-        if (Lock.APPS.gateActive(this)) return results;
-
-        List<String> pinnedOrder = Config.getPinnedPackages(this);
-
-        for (ResolveInfo info : allApps) {
-            String label = labelFor(info).toString();
-            int score = TextMatch.score(label, query);
-            if (score == TextMatch.NO_MATCH) continue;
-
-            int pinnedAt = pinnedOrder.indexOf(info.activityInfo.packageName);
-            int rank = query.empty
-                    ? (pinnedAt >= 0 ? pinnedAt : pinnedOrder.size())
-                    : score;
-
-            results.add(new SearchResult(SearchResult.Kind.APP, label, null, rank,
-                    () -> launchApp(info), info));
-        }
-        return results;
-    }
-
-    private List<SearchResult> noteResults(String needle) {
-        if (Lock.NOTES.gateActive(this)) return new ArrayList<>();
-        List<SearchResult> results = new ArrayList<>();
-        List<Note> all = new ArrayList<>(Config.getNotes(this));
-        all.addAll(Notes.vaultNotes(this));
-        for (Note note : all) {
-            int score = TextMatch.score(note.text, currentSearch);
-            if (score == TextMatch.NO_MATCH) continue;
-            results.add(new SearchResult(SearchResult.Kind.NOTE, note.title(), note.preview(), score,
-                    () -> openNote(note.id), note));
-        }
-        return results;
-    }
-
-    private void openNote(String id) {
-        if (Notes.isVaulted(id)) {
-            startActivity(new Intent(this, VaultTextViewerActivity.class)
-                    .putExtra("docId", Notes.docIdOf(id))
-                    .putExtra("name", Notes.vaultNoteName(this, id)));
-            return;
-        }
-        if (Lock.NOTES.isLocked(this)) Lock.NOTES.keepUnlocked(this);
-        Intent intent = new Intent(this, NoteEditActivity.class);
-        intent.putExtra("noteId", id);
-        startActivity(intent);
-    }
-
     // --- voice recorder ---------------------------------------------------
-
-    private List<Recording> recorderAll() {
-        return Recorder.orderedAll(this);
-    }
 
     private void renderRecorderSection() {
         if (Lock.RECORDER.gateActive(this)) {
@@ -3057,33 +2926,6 @@ public class MainActivity extends Activity implements SelectionHost {
         selectMode = null;
         selection.clear();
         filter(search.getText().toString());
-    }
-
-    private List<SearchResult> recordingResults(String needle) {
-        List<SearchResult> results = new ArrayList<>();
-        if (Lock.RECORDER.gateActive(this)) return results;
-        for (Recording r : recorderAll()) {
-            int score = TextMatch.score(r.displayName(), currentSearch);
-            if (score == TextMatch.NO_MATCH) continue;
-            results.add(new SearchResult(SearchResult.Kind.RECORDING, r.displayName(),
-                    r.subtitle(), score, () -> openRecording(r.id), r));
-        }
-        return results;
-    }
-
-    private void openRecording(String id) {
-        if (Lock.RECORDER.isLocked(this)) Lock.RECORDER.keepUnlocked(this);
-        Intent intent = new Intent(this, RecordingPlayerActivity.class);
-        if (Recorder.isVaulted(id)) {
-            String name = Recorder.vaultRecordingName(this, id);
-            int dot = name.lastIndexOf('.');
-            intent.putExtra("docId", Recorder.docIdOf(id));
-            intent.putExtra("name", dot > 0 ? name.substring(0, dot) : name);
-            intent.putExtra("format", dot >= 0 ? name.substring(dot + 1).toLowerCase() : "m4a");
-        } else {
-            intent.putExtra("recId", id);
-        }
-        startActivity(intent);
     }
 
     private void renderVaultSection() {
@@ -3243,47 +3085,6 @@ public class MainActivity extends Activity implements SelectionHost {
         }
 
         TodoSection.render(this, rows);
-    }
-
-    private SearchResult todoRow(Todos.Item item, int rank) {
-        Todo todo = item.todo;
-        int index = item.index;
-        SearchResult result = new SearchResult(SearchResult.Kind.TODO,
-                todoTitle(todo), todoSubtitle(todo), rank, () -> {
-            Todos.toggleDone(this, index);
-            filter(search.getText().toString());
-        }, item);
-        return result.withStrike(todo.done);
-    }
-
-    private String todoTitle(Todo todo) {
-        String text = todo.displayText();
-        if (todo.priority != 0 && !todo.done) text = "(" + todo.priority + ") " + text;
-        return text;
-    }
-
-    private String todoSubtitle(Todo todo) {
-        List<String> tags = new ArrayList<>();
-        for (String p : todo.projects()) tags.add("+" + p);
-        for (String c : todo.contexts()) tags.add("@" + c);
-        if (!tags.isEmpty()) return android.text.TextUtils.join(" ", tags);
-        String due = todo.dueDate();
-        return due != null ? "due " + due : null;
-    }
-
-    private List<SearchResult> todoResults(String needle) {
-        List<SearchResult> results = new ArrayList<>();
-        if (Lock.TODOS.gateActive(this)) return results;
-        List<Todo> todos = Todos.load(this);
-        boolean showCompleted = Config.isTodosShowCompleted(this);
-        for (int i = 0; i < todos.size(); i++) {
-            Todo todo = todos.get(i);
-            if (todo.done && !showCompleted) continue;
-            int score = TextMatch.score(todo.description, currentSearch);
-            if (score == TextMatch.NO_MATCH) continue;
-            results.add(todoRow(new Todos.Item(todo, i), score));
-        }
-        return results;
     }
 
     /**
@@ -3497,101 +3298,6 @@ public class MainActivity extends Activity implements SelectionHost {
         }
     }
 
-    private List<SearchResult> fileResults(String needle) {
-        if (!Config.isFileSearchEnabled(this)) return new ArrayList<>();
-
-        boolean fullAccess = FileIndex.canWalk(this);
-        if (!fullAccess && !DeviceSearch.canSearchFiles(this)) {
-
-            SearchResult ask = new SearchResult(SearchResult.Kind.FILE, "Search files on this phone",
-                    "Tap to allow access", 0, () -> DeviceSearch.requestFullFileAccess(this));
-            return singleRow(ask);
-        }
-
-        List<SearchResult> results = needle.equals(deviceQuery)
-                ? new ArrayList<>(deviceFiles)
-                : new ArrayList<>();
-
-        if (fullAccess) {
-
-            if (results.isEmpty() && FileIndex.isScanning()) {
-                results.add(new SearchResult(SearchResult.Kind.FILE, "Indexing files…",
-                        "Searching again in a moment will find them", 0, () -> {}));
-            }
-        } else {
-
-            results.add(new SearchResult(SearchResult.Kind.FILE,
-                    "Search folders and all files", "Tap to allow full file access",
-                    Integer.MAX_VALUE, () -> DeviceSearch.requestAllFilesAccess(this)));
-        }
-        return results;
-    }
-
-    /** Rows for "Inside files": the matches found by the background search, or what is stopping it. */
-    private List<SearchResult> contentResults(String needle) {
-        if (!Config.isContentSearchEnabled(this)) return new ArrayList<>();
-        if (!FileIndex.canWalk(this)) {
-            return singleRow(new SearchResult(SearchResult.Kind.CONTENT, "Search inside files",
-                    "Tap to allow access to your files", 0, () -> DeviceSearch.requestAllFilesAccess(this)));
-        }
-        List<SearchResult> results = needle.equals(deviceQuery) ? new ArrayList<>(deviceContent) : new ArrayList<>();
-        if (results.isEmpty() && ContentIndexer.isRunning()) {
-            results.add(new SearchResult(SearchResult.Kind.CONTENT, "Reading documents…",
-                    "Search again in a moment to include them", 0, () -> {}));
-        }
-        return results;
-    }
-
-    private List<SearchResult> contactResults(String needle) {
-        if (!Config.isContactSearchEnabled(this)) return new ArrayList<>();
-        if (!DeviceSearch.canSearchContacts(this)) {
-            return singleRow(permissionRow(SearchResult.Kind.CONTACT, "Search your contacts",
-                    new String[]{android.Manifest.permission.READ_CONTACTS},
-                    DeviceSearch.REQUEST_CONTACTS));
-        }
-        return needle.equals(deviceQuery) ? deviceContacts : new ArrayList<>();
-    }
-
-    private List<SearchResult> vaultResults(String needle) {
-        List<SearchResult> results = new ArrayList<>();
-        if (needle.isEmpty() || Config.isVaultHiddenFromHome(this)
-                || !VaultSession.get().isUnlocked()
-                || !VaultFormat.exists(VaultSession.vaultRoot(this))) {
-            return results;
-        }
-        for (VaultStore.Entry entry : VaultStore.searchAll(this, needle)) {
-            int score = TextMatch.score(entry.name, currentSearch);
-            if (score == TextMatch.NO_MATCH) continue;
-            String docId = entry.docId;
-            boolean isDir = entry.isDir;
-            results.add(new SearchResult(SearchResult.Kind.VAULT, entry.name,
-                    isDir ? "folder" : entry.mimeType, score, () -> {
-                Intent intent = new Intent(this, VaultActivity.class);
-                intent.putExtra("startDocId", isDir ? docId
-                        : docId.substring(0, docId.lastIndexOf('/')));
-                startActivity(intent);
-            }));
-        }
-        return results;
-    }
-
-    private List<SearchResult> webResults() {
-        if (!Config.isWebSearchEnabled(this)) return new ArrayList<>();
-        return WebSearch.results(this, currentSearch);
-    }
-
-    private List<SearchResult> singleRow(SearchResult result) {
-        List<SearchResult> only = new ArrayList<>();
-        only.add(result);
-        return only;
-    }
-
-    private SearchResult permissionRow(SearchResult.Kind kind, String title,
-                                       String[] permissions, int requestCode) {
-        return new SearchResult(kind, title, "Tap to allow access", 0,
-                () -> requestPermissions(permissions, requestCode));
-    }
-
     @Override
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
@@ -3608,34 +3314,8 @@ public class MainActivity extends Activity implements SelectionHost {
 
         // A denied prompt no longer disables the toggle — the "Tap to allow"
         // row stays so search keeps offering contacts / files.
-        deviceQuery = "";
+        engine.invalidate();
         filter(search.getText().toString());
-    }
-
-    private void scheduleDeviceSearch(String needle) {
-        if (pendingDeviceSearch != null) searchHandler.removeCallbacks(pendingDeviceSearch);
-        if (needle.isEmpty() || needle.equals(deviceQuery)) return;
-
-        final int token = ++deviceSearchToken;
-        TextMatch.Query query = currentSearch;
-        ParsedQuery typed = parsed;
-        pendingDeviceSearch = () -> new Thread(() -> {
-            List<SearchResult> files = typed.wants(SearchResult.Kind.FILE)
-                    ? DeviceSearch.files(this, typed) : new ArrayList<SearchResult>();
-            List<SearchResult> contacts = typed.wants(SearchResult.Kind.CONTACT)
-                    ? DeviceSearch.contacts(this, query) : new ArrayList<SearchResult>();
-            List<SearchResult> content = typed.wants(SearchResult.Kind.CONTENT) && Config.isContentSearchEnabled(this)
-                    && FileIndex.canWalk(this) ? ContentSearch.search(this, typed, 10) : new ArrayList<SearchResult>();
-            runOnUiThread(() -> {
-                if (token != deviceSearchToken) return;
-                deviceQuery = needle;
-                deviceFiles = files;
-                deviceContacts = contacts;
-                deviceContent = content;
-                renderRows();
-            });
-        }).start();
-        searchHandler.postDelayed(pendingDeviceSearch, DEVICE_SEARCH_DEBOUNCE_MS);
     }
 
     private SearchResult firstResult() {
@@ -3721,51 +3401,26 @@ public class MainActivity extends Activity implements SelectionHost {
     }
 
     private void launchApp(ResolveInfo info) {
-        String pkg = info.activityInfo.packageName;
-        if (GatedLaunch.gate(this, pkg, labelFor(info))) return;
-
-        Intent launchIntent = pm.getLaunchIntentForPackage(pkg);
-        if (launchIntent != null) {
-            ForegroundExtras.beforeLaunch(this, pkg);
-            ForegroundExtras.afterA11yOff(this, () -> startActivity(launchIntent));
-        }
+        apps.launch(this, info);
     }
 
     private void showAppOptions(ResolveInfo info) {
-        String pkg = info.activityInfo.packageName;
-        CharSequence label = labelFor(info);
+        showOptions(apps.label(info).toString(), null,
+                apps.options(this, info, () -> filter(search.getText().toString())));
+    }
 
-        int appFlags = info.activityInfo.applicationInfo.flags;
-        boolean uninstallable = (appFlags & android.content.pm.ApplicationInfo.FLAG_SYSTEM) == 0
-                || (appFlags & android.content.pm.ApplicationInfo.FLAG_UPDATED_SYSTEM_APP) != 0;
-        boolean pinned = Config.getPinnedPackages(this).contains(pkg);
+    private void openNote(String id) {
+        SearchEngine.openNote(this, id);
+    }
 
-        List<ResultActions.Option> options = new ArrayList<>();
-        options.add(new ResultActions.Option(null, pinned ? "Unpin app" : "Pin app", null, () -> {
-            List<String> pinnedPackages = Config.getPinnedPackages(this);
-            if (pinned) {
-                pinnedPackages.remove(pkg);
-            } else {
-                pinnedPackages.add(pkg);
-            }
-            Config.setPinnedPackages(this, pinnedPackages);
-            filter(search.getText().toString());
-        }));
-        options.add(new ResultActions.Option(null, "App info", null, () ->
-                startActivity(new Intent(android.provider.Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
-                        android.net.Uri.parse("package:" + pkg)))));
-        if (uninstallable) {
-            options.add(new ResultActions.Option(null, "Uninstall", null, () ->
-                    startActivity(new Intent(Intent.ACTION_DELETE, android.net.Uri.parse("package:" + pkg)))));
-        }
-        options.add(new ResultActions.Option(null, "Flag app", null, () -> {
-            Set<String> flagged = Config.getFlaggedPackages(this);
-            flagged.add(pkg);
-            Config.setFlaggedPackages(this, flagged);
-            android.widget.Toast.makeText(this, label + " flagged",
-                    android.widget.Toast.LENGTH_SHORT).show();
-        }));
-        showOptions(label.toString(), null, options);
+    // --- SearchEngine.Host (activity() and refresh() come with SectionHost) ----
+
+    @Override public List<SearchResult> appResults(TextMatch.Query query) {
+        return apps.results(query, this::launchApp);
+    }
+
+    @Override public void onDeviceResults() {
+        renderRows();
     }
 
     private void showOptions(String title, List<ResultActions.Option> options) {
@@ -3812,33 +3467,5 @@ public class MainActivity extends Activity implements SelectionHost {
         }
     }
 
-    private List<ResolveInfo> loadLaunchableApps() {
-        Intent intent = new Intent(Intent.ACTION_MAIN, null);
-        intent.addCategory(Intent.CATEGORY_LAUNCHER);
-        List<ResolveInfo> resolved = pm.queryIntentActivities(intent, 0);
-
-        Set<String> hiddenPackages = Config.getHiddenPackages(this);
-        List<ResolveInfo> deduped = new ArrayList<>();
-        Set<String> seenPackages = new HashSet<>();
-        for (ResolveInfo info : resolved) {
-            if (info.activityInfo.packageName.equals(getPackageName())) continue;
-            if (hiddenPackages.contains(info.activityInfo.packageName)) continue;
-            if (seenPackages.add(info.activityInfo.packageName)) {
-                deduped.add(info);
-            }
-        }
-
-        Collections.sort(deduped, new Comparator<ResolveInfo>() {
-            @Override
-            public int compare(ResolveInfo a, ResolveInfo b) {
-                return labelFor(a).toString().compareToIgnoreCase(labelFor(b).toString());
-            }
-        });
-        return deduped;
-    }
-
-    private CharSequence labelFor(ResolveInfo info) {
-        return info.activityInfo.applicationInfo.loadLabel(pm);
-    }
 }
 
