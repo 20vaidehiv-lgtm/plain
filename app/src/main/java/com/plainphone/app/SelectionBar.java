@@ -23,7 +23,7 @@ final class SelectionBar extends LinearLayout {
     SelectionBar(Context ctx) {
         super(ctx);
         setOrientation(VERTICAL);
-        setBackgroundColor(Color.BLACK);
+        setBackgroundColor(Skin.cur().bg);
         setVisibility(GONE);
     }
 
@@ -42,7 +42,7 @@ final class SelectionBar extends LinearLayout {
 
         TextView close = new TextView(c);
         close.setText("✕");
-        close.setTextColor(Color.WHITE);
+        close.setTextColor(Skin.cur().ink);
         close.setTextSize(16);
         close.setTypeface(font);
         close.setPadding(8, 8, 28, 8);
@@ -51,14 +51,14 @@ final class SelectionBar extends LinearLayout {
 
         TextView count = new TextView(c);
         count.setText(n + " selected");
-        count.setTextColor(Color.WHITE);
+        count.setTextColor(Skin.cur().ink);
         count.setTextSize(14);
         count.setTypeface(font);
         top.addView(count, new LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f));
 
         TextView selAll = new TextView(c);
         selAll.setText(all ? "SELECT NONE" : "SELECT ALL");
-        selAll.setTextColor(Color.GRAY);
+        selAll.setTextColor(Skin.cur().dim);
         selAll.setTextSize(12);
         selAll.setLetterSpacing(0.1f);
         selAll.setTypeface(font);
@@ -75,7 +75,7 @@ final class SelectionBar extends LinearLayout {
         for (BarAction a : actions) {
             TextView t = new TextView(c);
             t.setText(a.label.toUpperCase(Locale.US));
-            t.setTextColor(enabled ? Color.WHITE : 0xFF555555);
+            t.setTextColor(enabled ? Skin.cur().ink : Skin.pick(0xFF555555, 0x66FFFFFF));
             t.setTextSize(12);
             t.setLetterSpacing(0.08f);
             t.setTypeface(font);
@@ -89,7 +89,7 @@ final class SelectionBar extends LinearLayout {
         addView(scroller);
 
         View divider = new View(c);
-        divider.setBackgroundColor(0xFF1C1C1C);
+        divider.setBackgroundColor(Skin.cur().hair);
         addView(divider, new ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 1));
     }
 }

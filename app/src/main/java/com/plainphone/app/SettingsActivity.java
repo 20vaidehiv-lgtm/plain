@@ -86,6 +86,10 @@ public class SettingsActivity extends Activity {
         entries.add(new Entry("Appearance", "Change home app", row("Change home app",
                 v -> startActivity(new Intent(Settings.ACTION_HOME_SETTINGS)))));
 
+        entries.add(new Entry("Appearance", "Home style",
+                row("Home style: " + Config.getHomeStyle(this).label,
+                        v -> startActivity(new Intent(this, HomeStyleActivity.class)))));
+
         entries.add(new Entry("Appearance", "Font", row("Font: " + Config.getFontChoice(this).label,
                 v -> startActivity(new Intent(this, FontActivity.class)))));
 

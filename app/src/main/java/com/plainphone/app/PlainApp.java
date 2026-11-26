@@ -18,6 +18,18 @@ public class PlainApp extends Application {
         return resumedActivities.get() > 0;
     }
 
+    /** Activate the screen's skin and, in Stage, put the wallpaper behind opaque screens. */
+    static void dress(Activity a) {
+        Skin skin = Skin.forActivity(a);
+        Skin.activate(skin);
+        if (!skin.stage) return;
+        android.content.res.TypedArray theme = a.obtainStyledAttributes(
+                new int[]{android.R.attr.windowIsTranslucent, android.R.attr.windowIsFloating});
+        boolean seeThrough = theme.getBoolean(0, false) || theme.getBoolean(1, false);
+        theme.recycle();
+        if (!seeThrough) a.getWindow().setBackgroundDrawable(StageUi.wallpaper());
+    }
+
     @Override
     public void onCreate() {
         super.onCreate();
@@ -35,9 +47,13 @@ public class PlainApp extends Application {
                 });
         Nav.install(this);
         registerActivityLifecycleCallbacks(new ActivityLifecycleCallbacks() {
-            @Override public void onActivityResumed(Activity a) { resumedActivities.incrementAndGet(); }
+            @Override public void onActivityResumed(Activity a) {
+                resumedActivities.incrementAndGet();
+                Skin.activate(Skin.forActivity(a));
+            }
             @Override public void onActivityPaused(Activity a) { resumedActivities.decrementAndGet(); }
-            @Override public void onActivityCreated(Activity a, Bundle b) {}
+            // Runs inside super.onCreate(), so before the screen builds its views.
+            @Override public void onActivityCreated(Activity a, Bundle b) { dress(a); }
             @Override public void onActivityStarted(Activity a) {}
             @Override public void onActivityStopped(Activity a) {}
             @Override public void onActivitySaveInstanceState(Activity a, Bundle b) {}

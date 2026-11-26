@@ -67,6 +67,9 @@ public class MainActivity extends Activity implements SelectionHost, SearchEngin
 
     private PackageManager pm;
     private AppRepository apps;
+    /** Non-null while this activity is showing the Stage home instead of the classic list. */
+    private StageHome stage;
+    private final Handler stageHandler = new Handler(Looper.getMainLooper());
     private final SearchEngine engine = new SearchEngine(this);
 
     private List<Object> rows;
@@ -208,6 +211,16 @@ public class MainActivity extends Activity implements SelectionHost, SearchEngin
         // is already up, pressing Home must NOT rebuild it (that reloads the whole
         // screen and drops the swipe-away header stage). Just return to a clean
         // base view: exit selection, clear search — the header stage is kept.
+        if (stage != null) {
+            stage.homePressed();
+            return;
+        }
+        // Home from the classic list reached through Stage goes back to Stage.
+        if (HomeSwitch.classicRequested() && intent.hasCategory(Intent.CATEGORY_HOME)) {
+            HomeSwitch.requestClassic(false);
+            recreate();
+            return;
+        }
         if (!homeUiBuilt) {
             recreate();
             return;
@@ -397,7 +410,22 @@ public class MainActivity extends Activity implements SelectionHost, SearchEngin
             return;
         }
 
+        if (HomeSwitch.showsStage(this)) {
+            startStage();
+            return;
+        }
         startLoadingHomeUi();
+    }
+
+    private void startStage() {
+        if (!HomeSwitch.beginStageStart(this)) {
+            toast("Stage failed to start twice, so home is back to Minimal");
+            recreate();
+            return;
+        }
+        stage = new StageHome(this);
+        stage.create();
+        stageHandler.postDelayed(() -> HomeSwitch.stageSettled(this), HomeSwitch.SETTLE_MS);
     }
 
     @Override
@@ -431,6 +459,10 @@ public class MainActivity extends Activity implements SelectionHost, SearchEngin
             spacerRowView.setVisibility(available ? View.GONE : View.INVISIBLE);
         }
         HomeDuties.onResume(this);
+        if (stage != null) {
+            stage.resume();
+            return;
+        }
         VaultJobs.addListener(vaultJobListener);
         ImportJobs.addListener(importJobListener);
         importJobListener.onImportJobChanged();   // pick up a result from while we were away
@@ -466,6 +498,12 @@ public class MainActivity extends Activity implements SelectionHost, SearchEngin
     @Override
     protected void onPause() {
         super.onPause();
+        if (stage != null) {
+            // Leaving on purpose: this start worked, however short it was.
+            HomeSwitch.stageSettled(this);
+            stage.pause();
+            return;
+        }
         if (navPanel != null) {
             navPanel.onPause();
             navPanel.setActive(false);
@@ -506,6 +544,10 @@ public class MainActivity extends Activity implements SelectionHost, SearchEngin
 
     @Override
     public void onBackPressed() {
+        if (stage != null) {
+            stage.back();
+            return;
+        }
         if (Sheet.dismissTop(this)) return;
         if (selectMode != null) {
             exitSelection();
@@ -525,6 +567,8 @@ public class MainActivity extends Activity implements SelectionHost, SearchEngin
         super.onDestroy();
 
         if (navPanel != null) navPanel.onDestroy();
+        stageHandler.removeCallbacksAndMessages(null);
+        if (stage != null) stage.destroy();
         engine.close();
         tipHandler.removeCallbacks(tipRotate);
         artHandler.removeCallbacks(artRotate);

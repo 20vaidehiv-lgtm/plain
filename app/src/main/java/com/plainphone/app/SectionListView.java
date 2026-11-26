@@ -34,13 +34,13 @@ final class SectionListView extends ListView {
 
     SectionListView(Context ctx) {
         super(ctx);
-        setBackgroundColor(Color.BLACK);
+        setBackgroundColor(Skin.cur().bg);
         setDivider(null);
         setDividerHeight(0);
         setVerticalScrollBarEnabled(false);
         setOverScrollMode(View.OVER_SCROLL_NEVER);
         setSelector(new ColorDrawable(Color.TRANSPARENT)); // no rounded long-press highlight
-        setCacheColorHint(Color.BLACK);
+        setCacheColorHint(Skin.cur().bg);
         adapter = new SearchResultsAdapter(ctx, rows, Fonts.current(ctx));
         setAdapter(adapter);
         setOnItemClickListener((parent, view, pos, id) -> {

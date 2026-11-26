@@ -77,8 +77,8 @@ class UiKit {
             this.leftPx = leftPx;
             this.rightPx = rightPx;
             this.insetYPx = insetYPx;
-            black.setColor(Color.BLACK);
-            pill.setColor(0xFF262626);
+            black.setColor(Skin.cur().bg);
+            pill.setColor(Skin.cur().press);
         }
 
         @Override
@@ -96,7 +96,7 @@ class UiKit {
 
         @Override public void setAlpha(int alpha) {}
         @Override public void setColorFilter(ColorFilter colorFilter) {}
-        @Override public int getOpacity() { return PixelFormat.OPAQUE; }
+        @Override public int getOpacity() { return PixelFormat.TRANSLUCENT; }
     }
 
     static StateListDrawable pressable(Context c, int normalFill, int pressedFill,
@@ -116,7 +116,7 @@ class UiKit {
     static LinearLayout roundedGroup(Context c) {
         LinearLayout g = new LinearLayout(c);
         g.setOrientation(LinearLayout.VERTICAL);
-        g.setBackground(rounded(c, Color.BLACK, 0xFF2C2C2C, 1f, R_MD));
+        g.setBackground(rounded(c, Skin.cur().card, Skin.cur().outline, 1f, R_MD));
         clipRounded(c, g, R_MD);
         return g;
     }
@@ -140,7 +140,7 @@ class UiKit {
     static android.widget.TextView backButton(Context c, Runnable onClick) {
         android.widget.TextView b = new android.widget.TextView(c);
         b.setText("←");
-        b.setTextColor(Color.WHITE);
+        b.setTextColor(Skin.cur().ink);
         b.setTextSize(24);
         b.setTypeface(Fonts.current(c));
         b.setGravity(android.view.Gravity.CENTER_VERTICAL);
@@ -175,7 +175,7 @@ class UiKit {
         android.widget.LinearLayout bar = new android.widget.LinearLayout(a);
         bar.setOrientation(android.widget.LinearLayout.HORIZONTAL);
         bar.setGravity(android.view.Gravity.CENTER_VERTICAL);
-        bar.setBackgroundColor(Color.BLACK);
+        bar.setBackgroundColor(Skin.cur().bg);
         bar.setMinimumHeight(dp(a, 56));
 
         bar.addView(backButton(a, a::onBackPressed),
@@ -183,7 +183,7 @@ class UiKit {
 
         android.widget.TextView t = new android.widget.TextView(a);
         t.setText(title);
-        t.setTextColor(Color.WHITE);
+        t.setTextColor(Skin.cur().ink);
         t.setTextSize(19);
         t.setTypeface(Fonts.current(a));
         t.setSingleLine(true);
@@ -210,12 +210,12 @@ class UiKit {
     static void screen(android.app.Activity a, String title, View content, View trailing) {
         android.widget.LinearLayout col = new android.widget.LinearLayout(a);
         col.setOrientation(android.widget.LinearLayout.VERTICAL);
-        col.setBackgroundColor(Color.BLACK);
+        col.setBackgroundColor(Skin.cur().bg);
         col.addView(header(a, title, trailing), new android.widget.LinearLayout.LayoutParams(
                 android.view.ViewGroup.LayoutParams.MATCH_PARENT,
                 android.view.ViewGroup.LayoutParams.WRAP_CONTENT));
         View hair = new View(a);
-        hair.setBackgroundColor(0xFF1C1C1C);
+        hair.setBackgroundColor(Skin.cur().hair);
         col.addView(hair, new android.widget.LinearLayout.LayoutParams(
                 android.view.ViewGroup.LayoutParams.MATCH_PARENT, 1));
         col.addView(content, new android.widget.LinearLayout.LayoutParams(
@@ -234,7 +234,7 @@ class UiKit {
                 new ContextThemeWrapper(context, android.R.style.Theme_Material),
                 null, android.R.attr.progressBarStyle);   // medium - not the oversized "large"
         bar.setIndeterminate(true);
-        bar.setIndeterminateTintList(ColorStateList.valueOf(Color.WHITE));
+        bar.setIndeterminateTintList(ColorStateList.valueOf(Skin.cur().ink));
         int s = Math.round(24 * context.getResources().getDisplayMetrics().density);
         bar.setLayoutParams(new ViewGroup.LayoutParams(s, s));
         return bar;
@@ -258,7 +258,7 @@ class UiKit {
     }
 
     static void style(Context context, Button button) {
-        button.setTextColor(Color.WHITE);
+        button.setTextColor(Skin.cur().ink);
         button.setTypeface(Fonts.current(context));
         button.setAllCaps(false);
         button.setPadding(48, 28, 48, 28);
@@ -266,28 +266,28 @@ class UiKit {
     }
 
     static void style(Context context, EditText input) {
-        input.setTextColor(Color.WHITE);
+        input.setTextColor(Skin.cur().ink);
         input.setTypeface(Fonts.current(context));
         input.setPadding(32, 20, 32, 20);
         input.setBackground(inputBackground(context));
     }
 
     private static GradientDrawable inputBackground(Context c) {
-        return rounded(c, Color.BLACK, Color.WHITE, 2f, R_SM);
+        return rounded(c, Skin.cur().bg, Skin.cur().stroke, 2f, R_SM);
     }
 
     static GradientDrawable frameBorder(Context c) {
-        return rounded(c, Color.TRANSPARENT, Color.WHITE, 2f, 0f);
+        return rounded(c, Color.TRANSPARENT, Skin.cur().stroke, 2f, 0f);
     }
 
     static GradientDrawable dialogBackground(Context c) {
-        return rounded(c, Color.BLACK, 0xFF2C2C2C, 2f, R_MD);
+        return rounded(c, Skin.cur().surface, Skin.cur().outline, 2f, R_MD);
     }
 
     /** Top corners only — for a sheet that sits flush on the bottom edge. */
     static GradientDrawable sheetBackground(Context c) {
         GradientDrawable box = new GradientDrawable();
-        box.setColor(Color.BLACK);
+        box.setColor(Skin.cur().surface);
         float r = dp(c, R_LG);
         box.setCornerRadii(new float[]{r, r, r, r, 0, 0, 0, 0});
         return box;
@@ -298,7 +298,7 @@ class UiKit {
     static android.widget.TextView dialogTitle(Context c, String text) {
         android.widget.TextView t = new android.widget.TextView(c);
         t.setText(text.toUpperCase());
-        t.setTextColor(Color.GRAY);
+        t.setTextColor(Skin.cur().dim);
         t.setTextSize(13);
         t.setLetterSpacing(0.15f);
         t.setTypeface(Fonts.current(c));
@@ -312,7 +312,7 @@ class UiKit {
     static android.widget.TextView dialogTitleExact(Context c, String text) {
         android.widget.TextView t = new android.widget.TextView(c);
         t.setText(text);
-        t.setTextColor(Color.GRAY);
+        t.setTextColor(Skin.cur().dim);
         t.setTextSize(13);
         t.setLetterSpacing(0.15f);
         t.setTypeface(Fonts.current(c));
@@ -352,7 +352,7 @@ class UiKit {
         input.setText(initial == null ? "" : initial);
         input.setSelectAllOnFocus(true);
         input.setBackground(null);
-        input.setTextColor(Color.WHITE);
+        input.setTextColor(Skin.cur().ink);
         input.setTypeface(font);
         input.setTextSize(18);
         input.setSingleLine(singleLine);
@@ -400,14 +400,14 @@ class UiKit {
                                                      String label, Runnable action) {
         android.widget.TextView row = new android.widget.TextView(c);
         row.setText(label);
-        row.setTextColor(Color.WHITE);
+        row.setTextColor(Skin.cur().ink);
         row.setTextSize(20);
         row.setTypeface(font);
         row.setPadding(48, 32, 48, 32);
         StateListDrawable bg = new StateListDrawable();
         bg.addState(new int[]{android.R.attr.state_pressed},
-                new android.graphics.drawable.ColorDrawable(Color.DKGRAY));
-        bg.addState(new int[]{}, new android.graphics.drawable.ColorDrawable(Color.BLACK));
+                new android.graphics.drawable.ColorDrawable(Skin.cur().buttonPress));
+        bg.addState(new int[]{}, new android.graphics.drawable.ColorDrawable(Skin.cur().bg));
         row.setBackground(bg);
         row.setOnClickListener(v -> action.run());
         return row;
@@ -513,7 +513,7 @@ class UiKit {
             // border poking out from behind the curve. Opaque black paints those notches
             // black instead, so the box's own rounded stroke is the only edge visible.
             dialog.getWindow().setBackgroundDrawable(new android.graphics.drawable.ColorDrawable(
-                    Color.BLACK));
+                    Skin.pick(0xFF000000, 0xFF161B30)));
             // Elevation would still leave the window's own Material shadow — a faint square
             // halo around the rounded box, on top of the box's own rounded stroke, reading as
             // "two borders" at once. Zeroing it removes that outer square entirely.
@@ -550,7 +550,7 @@ class UiKit {
     }
 
     static StateListDrawable buttonBackground(Context c) {
-        return pressable(c, Color.BLACK, Color.DKGRAY, Color.WHITE, 2f, R_SM);
+        return pressable(c, Skin.cur().card, Skin.cur().buttonPress, Skin.cur().stroke, 2f, R_SM);
     }
 }
 

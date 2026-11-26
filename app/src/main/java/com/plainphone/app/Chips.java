@@ -57,10 +57,10 @@ final class Chips extends HorizontalScrollView {
         for (int i = 0; i < labels.length; i++) {
             views[i].setText(labels[i]);
             boolean active = on[i];
-            views[i].setTextColor(active ? Color.BLACK : 0xFFB5B5B5);
+            views[i].setTextColor(active ? Skin.cur().onAccent : Skin.pick(0xFFB5B5B5, Skin.cur().ink));
             views[i].setBackground(active
-                    ? UiKit.rounded(c, Color.WHITE, Color.WHITE, 1f, 15)
-                    : UiKit.pressable(c, Color.BLACK, 0xFF1A1A1A, 0xFF2C2C2C, 1f, 15));
+                    ? UiKit.rounded(c, Skin.cur().accent, Skin.cur().accent, 1f, 15)
+                    : UiKit.pressable(c, Skin.cur().bg, Skin.cur().press, Skin.cur().outline, 1f, 15));
         }
     }
 }

@@ -31,7 +31,10 @@ import java.util.function.IntConsumer;
 final class Sheet {
 
     private static final Map<Activity, Sheet> OPEN = new WeakHashMap<>();
-    private static final int PANEL = 0xFF000000, EDGE = 0xFF2C2C2C, DIM = 0xFF808080, FAINT = 0xFF666666;
+    private static int panel() { return Skin.cur().surface; }
+    private static int edge() { return Skin.cur().outline; }
+    private static int dim() { return Skin.pick(0xFF808080, Skin.cur().dim); }
+    private static int faint() { return Skin.pick(0xFF666666, 0x80FFFFFF); }
 
     private final Activity activity;
     private final ViewGroup host;
@@ -63,7 +66,7 @@ final class Sheet {
 
         View grab = new View(activity);
         GradientDrawable grabDrawable = new GradientDrawable();
-        grabDrawable.setColor(0xFF333333);
+        grabDrawable.setColor(Skin.pick(0xFF333333, Skin.cur().outline));
         grabDrawable.setCornerRadius(UiKit.dp(activity, 2));
         grab.setBackground(grabDrawable);
         LinearLayout.LayoutParams gp = new LinearLayout.LayoutParams(UiKit.dp(activity, 36), UiKit.dp(activity, 4));
@@ -72,14 +75,14 @@ final class Sheet {
         // centered popup: no grab handle
 
         if (title != null && !title.isEmpty()) {
-            TextView t = text(title, 18, Color.WHITE);
+            TextView t = text(title, 18, Skin.cur().ink);
             t.setPadding(48, 0, 48, subtitle == null || subtitle.isEmpty() ? UiKit.dp(activity, 8) : 0);
             t.setSingleLine(true);
             t.setEllipsize(TextUtils.TruncateAt.END);
             panel.addView(t);
         }
         if (subtitle != null && !subtitle.isEmpty()) {
-            TextView s = text(subtitle, 13, DIM);
+            TextView s = text(subtitle, 13, dim());
             s.setPadding(48, UiKit.dp(activity, 4), 48, UiKit.dp(activity, 8));
             s.setSingleLine(true);
             s.setEllipsize(TextUtils.TruncateAt.MIDDLE);
@@ -171,8 +174,8 @@ final class Sheet {
 
     private static Drawable panelBackground(Context c) {
         GradientDrawable box = new GradientDrawable();
-        box.setColor(PANEL);
-        box.setStroke(1, EDGE);
+        box.setColor(panel());
+        box.setStroke(1, edge());
         float r = UiKit.dp(c, UiKit.R_LG);
         box.setCornerRadius(r);
         return box;
@@ -183,7 +186,7 @@ final class Sheet {
         d.addState(new int[]{android.R.attr.state_pressed}, UiKit.pressedFill());
         d.setEnterFadeDuration(120);
         d.setExitFadeDuration(120);
-        d.addState(new int[]{}, new ColorDrawable(PANEL));
+        d.addState(new int[]{}, new ColorDrawable(panel()));
         return d;
     }
 
@@ -192,17 +195,17 @@ final class Sheet {
         LinearLayout row = baseRow();
         if (icon != null) {
             ImageView iv = new ImageView(activity);
-            iv.setImageDrawable(MiniIcons.byName(icon, UiKit.dp(activity, 22), 0xFF9A9A9A));
+            iv.setImageDrawable(MiniIcons.byName(icon, UiKit.dp(activity, 22), Skin.pick(0xFF9A9A9A, Skin.cur().dim)));
             LinearLayout.LayoutParams ip = new LinearLayout.LayoutParams(UiKit.dp(activity, 22), UiKit.dp(activity, 22));
             ip.rightMargin = UiKit.dp(activity, 16);
             row.addView(iv, ip);
         }
-        TextView l = text(label, 18, Color.WHITE);
+        TextView l = text(label, 18, Skin.cur().ink);
         l.setSingleLine(true);
         l.setEllipsize(TextUtils.TruncateAt.END);
         row.addView(l, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         if (detail != null && !detail.isEmpty()) {
-            TextView d = text(detail, 13, FAINT);
+            TextView d = text(detail, 13, faint());
             d.setSingleLine(true);
             d.setEllipsize(TextUtils.TruncateAt.START);
             d.setPadding(UiKit.dp(activity, 12), 0, 0, 0);
@@ -216,14 +219,14 @@ final class Sheet {
     View checkRow(String label, String note, boolean checked, boolean radio, boolean dimmed, Runnable click) {
         LinearLayout row = baseRow();
         row.addView(new CheckView(activity, checked, radio));
-        TextView l = text(label, 18, Color.WHITE);
+        TextView l = text(label, 18, Skin.cur().ink);
         l.setSingleLine(true);
         l.setEllipsize(TextUtils.TruncateAt.END);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         lp.leftMargin = UiKit.dp(activity, 16);
         row.addView(l, lp);
         if (note != null && !note.isEmpty()) {
-            TextView n = text(note, 13, FAINT);
+            TextView n = text(note, 13, faint());
             n.setSingleLine(true);
             row.addView(n);
         }
@@ -241,12 +244,12 @@ final class Sheet {
         for (int i = 0; i < labels.length; i++) {
             final int index = i;
             boolean on = i == selected;
-            TextView t = text(labels[i] + (counts[i] > 0 ? "  " + counts[i] : ""), 14, on ? Color.BLACK : 0xFFB5B5B5);
+            TextView t = text(labels[i] + (counts[i] > 0 ? "  " + counts[i] : ""), 14, on ? Skin.cur().onAccent : Skin.pick(0xFFB5B5B5, Skin.cur().ink));
             t.setGravity(Gravity.CENTER);
             t.setSingleLine(true);
             t.setPadding(UiKit.dp(activity, 14), 0, UiKit.dp(activity, 14), 0);
-            t.setBackground(on ? UiKit.rounded(activity, Color.WHITE, Color.WHITE, 1f, 17)
-                    : UiKit.pressable(activity, Color.BLACK, 0xFF1A1A1A, EDGE, 1f, 17));
+            t.setBackground(on ? UiKit.rounded(activity, Skin.cur().accent, Skin.cur().accent, 1f, 17)
+                    : UiKit.pressable(activity, Skin.cur().bg, Skin.cur().press, edge(), 1f, 17));
             t.setOnClickListener(v -> pick.accept(index));
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                     ViewGroup.LayoutParams.WRAP_CONTENT, UiKit.dp(activity, 34));
@@ -264,10 +267,10 @@ final class Sheet {
         for (int i = 0; i < labels.length; i++) {
             final int index = i;
             int style = styles[i];
-            TextView b = text(labels[i], 16, style == 1 ? Color.BLACK : style == 2 ? 0xFFE5484D : 0xFFE8E8E8);
+            TextView b = text(labels[i], 16, style == 1 ? Skin.cur().onAccent : style == 2 ? 0xFFE5484D : Skin.pick(0xFFE8E8E8, Skin.cur().ink));
             b.setGravity(Gravity.CENTER);
-            b.setBackground(style == 1 ? UiKit.rounded(activity, Color.WHITE, Color.WHITE, 1f, 12)
-                    : UiKit.pressable(activity, Color.BLACK, 0xFF1A1A1A, style == 2 ? 0xFF3A1C1E : EDGE, 1f, 12));
+            b.setBackground(style == 1 ? UiKit.rounded(activity, Skin.cur().accent, Skin.cur().accent, 1f, 12)
+                    : UiKit.pressable(activity, Skin.cur().bg, Skin.cur().press, style == 2 ? 0xFF3A1C1E : edge(), 1f, 12));
             b.setOnClickListener(v -> actions[index].run());
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, UiKit.dp(activity, 46), 1f);
             if (i > 0) lp.leftMargin = UiKit.dp(activity, 8);

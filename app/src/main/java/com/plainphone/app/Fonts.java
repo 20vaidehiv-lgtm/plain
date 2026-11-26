@@ -10,7 +10,9 @@ class Fonts {
     private static Typeface excalifont;
     private static Typeface cascadiaMono;
 
+    /** The UI font of the visible screen: Stage's family, or the user's choice in Minimal. */
     static Typeface current(Context context) {
+        if (Skin.cur().stage) return StageUi.font(context, 500);
         return switch (Config.getFontChoice(context)) {
             case CASCADIA_MONO -> cascadiaMono(context);
             case IBM_PLEX_MONO -> ibmPlexMono(context);

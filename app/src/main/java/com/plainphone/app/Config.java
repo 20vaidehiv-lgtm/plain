@@ -833,6 +833,23 @@ class Config {
         }
     }
 
+    static HomeStyle getHomeStyle(Context context) {
+        return HomeStyle.parse(prefs(context).getString("home_style", null));
+    }
+
+    static void setHomeStyle(Context context, HomeStyle style) {
+        prefs(context).edit().putString("home_style", style.name()).apply();
+    }
+
+    static int getStageUnsettledStarts(Context context) {
+        return prefs(context).getInt("stage_unsettled_starts", 0);
+    }
+
+    /** Written synchronously: the next thing that happens may be the crash being counted. */
+    static void setStageUnsettledStarts(Context context, int count) {
+        prefs(context).edit().putInt("stage_unsettled_starts", count).commit();
+    }
+
     static void setHomeMode(Context context, HomeMode mode) {
         prefs(context).edit().putString("home_mode", mode.name()).apply();
     }

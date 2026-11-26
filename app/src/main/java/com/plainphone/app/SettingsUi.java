@@ -21,10 +21,10 @@ final class SettingsUi {
     static LinearLayout scrollScreen(Activity activity, String title) {
         LinearLayout root = new LinearLayout(activity);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(Color.BLACK);
+        root.setBackgroundColor(Skin.cur().bg);
 
         ScrollView scroller = new ScrollView(activity);
-        scroller.setBackgroundColor(Color.BLACK);
+        scroller.setBackgroundColor(Skin.cur().bg);
         scroller.addView(root, new ViewGroup.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         UiKit.screen(activity, title, scroller);
@@ -37,7 +37,7 @@ final class SettingsUi {
      */
     static View row(Context context, String label, String value, String subtitle, boolean dim,
                     View.OnClickListener listener) {
-        return row(context, label, value, Color.GRAY, subtitle, dim, listener);
+        return row(context, label, value, Skin.cur().dim, subtitle, dim, listener);
     }
 
     /** Same, with the value in {@code valueColor} (white for a value that is a live choice). */
@@ -53,7 +53,7 @@ final class SettingsUi {
             bg.addState(new int[]{android.R.attr.state_pressed}, UiKit.pressedFill());
             bg.setEnterFadeDuration(120);
             bg.setExitFadeDuration(120);
-            bg.addState(new int[]{}, new ColorDrawable(Color.BLACK));
+            bg.addState(new int[]{}, new ColorDrawable(Skin.cur().bg));
             row.setBackground(bg);
             row.setOnClickListener(listener);
         }
@@ -66,7 +66,7 @@ final class SettingsUi {
 
         TextView title = new TextView(context);
         title.setText(label);
-        title.setTextColor(Color.WHITE);
+        title.setTextColor(Skin.cur().ink);
         title.setTextSize(20);
         title.setTypeface(font);
         head.addView(title, new LinearLayout.LayoutParams(
@@ -85,7 +85,7 @@ final class SettingsUi {
         if (subtitle != null) {
             TextView detail = new TextView(context);
             detail.setText(subtitle);
-            detail.setTextColor(Color.GRAY);
+            detail.setTextColor(Skin.cur().dim);
             detail.setTextSize(13);
             detail.setTypeface(font);
             LinearLayout.LayoutParams dp = new LinearLayout.LayoutParams(

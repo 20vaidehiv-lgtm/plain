@@ -123,7 +123,7 @@ class SearchResultsAdapter extends BaseAdapter {
             text = text + "  (" + header.hiddenCount + ")";
         }
         label.setText(text);
-        label.setTextColor(header.kind == SearchResult.Kind.BEST ? Color.WHITE : Color.GRAY);
+        label.setTextColor(header.kind == SearchResult.Kind.BEST ? Skin.cur().ink : Skin.cur().dim);
         label.setTypeface(typeface);
 
         toggle.setVisibility(header.kind == null ? View.GONE : View.VISIBLE);
@@ -142,14 +142,14 @@ class SearchResultsAdapter extends BaseAdapter {
         view.setTag(Boolean.TRUE);
 
         TextView label = new TextView(context);
-        label.setTextColor(Color.GRAY);
+        label.setTextColor(Skin.cur().dim);
         label.setTextSize(13);
         label.setLetterSpacing(0.15f);
         view.addView(label, new LinearLayout.LayoutParams(
                 0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
 
         TextView toggle = new TextView(context);
-        toggle.setTextColor(Color.GRAY);
+        toggle.setTextColor(Skin.cur().dim);
         toggle.setTextSize(18);
         toggle.setGravity(Gravity.END);
         view.addView(toggle, new LinearLayout.LayoutParams(
@@ -174,12 +174,12 @@ class SearchResultsAdapter extends BaseAdapter {
         if (result.showCheck) {
             marker.setVisibility(View.VISIBLE);
             marker.setText(result.checked ? "[x]" : "[ ]");
-            marker.setTextColor(result.checked ? Color.WHITE : Color.GRAY);
+            marker.setTextColor(result.checked ? Skin.cur().ink : Skin.cur().dim);
             marker.setTypeface(typeface);
         } else if (result.liveDot) {
             marker.setVisibility(View.VISIBLE);
             marker.setText("●");
-            marker.setTextColor(Color.WHITE);
+            marker.setTextColor(Skin.cur().ink);
             marker.setTypeface(typeface);
         } else {
             marker.setVisibility(View.GONE);
@@ -190,7 +190,7 @@ class SearchResultsAdapter extends BaseAdapter {
             action.setText(result.actionLabel);
             action.setTypeface(typeface);
             action.setTextSize("❚❚".equals(result.actionLabel) ? 13 : 17);
-            action.setTextColor("■".equals(result.actionLabel) ? 0xFFE84C3D : Color.WHITE);
+            action.setTextColor("■".equals(result.actionLabel) ? 0xFFE84C3D : Skin.cur().ink);
             action.setOnClickListener(v -> result.runAction());
         } else {
             action.setVisibility(View.GONE);
@@ -201,7 +201,7 @@ class SearchResultsAdapter extends BaseAdapter {
             action2.setText(result.actionLabel2);
             action2.setTypeface(typeface);
             action2.setTextSize("❚❚".equals(result.actionLabel2) ? 13 : 17);
-            action2.setTextColor("■".equals(result.actionLabel2) ? 0xFFE84C3D : Color.WHITE);
+            action2.setTextColor("■".equals(result.actionLabel2) ? 0xFFE84C3D : Skin.cur().ink);
             action2.setOnClickListener(v -> result.runAction2());
         } else {
             action2.setVisibility(View.GONE);
@@ -215,10 +215,10 @@ class SearchResultsAdapter extends BaseAdapter {
         int baseFlags = title.getPaintFlags() & ~android.graphics.Paint.STRIKE_THRU_TEXT_FLAG;
         if (result.strike) {
             title.setPaintFlags(baseFlags | android.graphics.Paint.STRIKE_THRU_TEXT_FLAG);
-            title.setTextColor(Color.GRAY);
+            title.setTextColor(Skin.cur().dim);
         } else {
             title.setPaintFlags(baseFlags);
-            title.setTextColor(Color.WHITE);
+            title.setTextColor(Skin.cur().ink);
         }
         if (result.subtitle == null) {
             subtitle.setVisibility(View.GONE);
@@ -253,7 +253,7 @@ class SearchResultsAdapter extends BaseAdapter {
      *  glyph, in a fixed-size box so it lines up with its neighbor regardless of the app font. */
     private Button actionButton(Context context) {
         Button b = new Button(context);
-        b.setTextColor(Color.WHITE);
+        b.setTextColor(Skin.cur().ink);
         b.setTextSize(17);
         b.setAllCaps(false);
         b.setBackground(null);
@@ -298,7 +298,7 @@ class SearchResultsAdapter extends BaseAdapter {
         textCol.setOrientation(LinearLayout.VERTICAL);
 
         TextView title = new TextView(context);
-        title.setTextColor(Color.WHITE);
+        title.setTextColor(Skin.cur().ink);
         title.setTextSize(20);
         title.setGravity(Gravity.START);
         title.setSingleLine(true);
@@ -307,7 +307,7 @@ class SearchResultsAdapter extends BaseAdapter {
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
 
         TextView subtitle = new TextView(context);
-        subtitle.setTextColor(Color.GRAY);
+        subtitle.setTextColor(Skin.cur().dim);
         subtitle.setTextSize(14);
         subtitle.setSingleLine(true);
         subtitle.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);
@@ -373,14 +373,14 @@ class SearchResultsAdapter extends BaseAdapter {
         col.setOrientation(LinearLayout.VERTICAL);
 
         TextView title = new TextView(context);
-        title.setTextColor(Color.WHITE);
+        title.setTextColor(Skin.cur().ink);
         title.setTextSize(20);
         title.setSingleLine(true);
         title.setEllipsize(android.text.TextUtils.TruncateAt.END);
         col.addView(title);
 
         TextView where = new TextView(context);
-        where.setTextColor(0xFFC9C9C9);
+        where.setTextColor(Skin.pick(0xFFC9C9C9, Skin.cur().dim));
         where.setTextSize(13);
         where.setSingleLine(true);
         where.setEllipsize(android.text.TextUtils.TruncateAt.MIDDLE);
@@ -388,7 +388,7 @@ class SearchResultsAdapter extends BaseAdapter {
                 LinearLayout.LayoutParams.MATCH_PARENT, LinearLayout.LayoutParams.WRAP_CONTENT));
 
         TextView snippet = new TextView(context);
-        snippet.setTextColor(0xFF9A9A9A);
+        snippet.setTextColor(Skin.pick(0xFF9A9A9A, Skin.cur().dim));
         snippet.setTextSize(14);
         snippet.setMaxLines(2);
         snippet.setEllipsize(android.text.TextUtils.TruncateAt.END);
@@ -400,12 +400,12 @@ class SearchResultsAdapter extends BaseAdapter {
         view.addView(col, new LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
 
         TextView tag = new TextView(context);
-        tag.setTextColor(0xFF9A9A9A);
+        tag.setTextColor(Skin.pick(0xFF9A9A9A, Skin.cur().dim));
         tag.setTextSize(11);
         tag.setLetterSpacing(0.1f);
         tag.setSingleLine(true);
         tag.setPadding(UiKit.dp(context, 7), UiKit.dp(context, 2), UiKit.dp(context, 7), UiKit.dp(context, 2));
-        tag.setBackground(UiKit.rounded(context, Color.TRANSPARENT, 0xFF2C2C2C, 1f, 6));
+        tag.setBackground(UiKit.rounded(context, Color.TRANSPARENT, Skin.cur().outline, 1f, 6));
         LinearLayout.LayoutParams tp = new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.WRAP_CONTENT, LinearLayout.LayoutParams.WRAP_CONTENT);
         tp.leftMargin = 24;
@@ -427,7 +427,7 @@ class SearchResultsAdapter extends BaseAdapter {
         LeftBar(int width, int inset) {
             this.width = width;
             this.inset = inset;
-            paint.setColor(Color.WHITE);
+            paint.setColor(Skin.cur().ink);
         }
 
         @Override
@@ -457,7 +457,7 @@ class SearchResultsAdapter extends BaseAdapter {
         drawable.addState(new int[]{android.R.attr.state_pressed}, UiKit.pressedFill());
         drawable.setEnterFadeDuration(120);
         drawable.setExitFadeDuration(120);
-        drawable.addState(new int[]{}, new ColorDrawable(Color.BLACK));
+        drawable.addState(new int[]{}, new ColorDrawable(Skin.cur().bg));
         return drawable;
     }
 }
