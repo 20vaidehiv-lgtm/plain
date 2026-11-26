@@ -122,7 +122,7 @@ final class TranslatePanel extends FrameLayout {
 
         picker = new ScrollView(ctx);
         picker.setVerticalScrollBarEnabled(false);
-        picker.setBackgroundColor(Skin.pick(0xFF0A0A0A, 0x33000000));
+        picker.setBackgroundColor(PanelKit.BG);
         pickerList = new LinearLayout(ctx);
         pickerList.setOrientation(LinearLayout.VERTICAL);
         picker.addView(pickerList, new ViewGroup.LayoutParams(
@@ -150,7 +150,7 @@ final class TranslatePanel extends FrameLayout {
     private TextView box(Context ctx, boolean strong) {
         TextView t = new TextView(ctx);
         t.setTextSize(strong ? 14 : 13);
-        t.setTypeface(Fonts.cascadiaMono(ctx));
+        t.setTypeface(PanelKit.font(ctx));
         t.setTextColor(strong ? 0xFFFFFFFF : 0xFF9A9A9A);
         t.setPadding(PanelKit.dp(ctx, 12), PanelKit.dp(ctx, 6), PanelKit.dp(ctx, 12), PanelKit.dp(ctx, 6));
         t.setMovementMethod(new android.text.method.ScrollingMovementMethod());

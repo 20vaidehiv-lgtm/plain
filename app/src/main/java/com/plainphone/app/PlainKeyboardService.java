@@ -68,7 +68,13 @@ public class PlainKeyboardService extends InputMethodService
 
     @Override
     public View onCreateInputView() {
+        PanelKit.applyStyle(Config.getHomeStyle(this) == HomeStyle.STAGE);
         root = new KeyboardRoot(this, this, this);
+        if (PanelKit.stage && getWindow() != null && getWindow().getWindow() != null) {
+            android.view.Window window = getWindow().getWindow();
+            window.addFlags(android.view.WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
+            window.setNavigationBarColor(PanelKit.BG);
+        }
         root.refresh();
         host = new FloatingHost(this, root);
         // the bubble was dropped on the X: hide the keyboard, and leave no overlay bubble behind
@@ -104,6 +110,10 @@ public class PlainKeyboardService extends InputMethodService
     @Override
     public void onStartInputView(EditorInfo info, boolean restarting) {
         super.onStartInputView(info, restarting);
+        // The home style changed since the keyboard was built: build it again in the new colours.
+        if (root != null && PanelKit.stage != (Config.getHomeStyle(this) == HomeStyle.STAGE)) {
+            setInputView(onCreateInputView());
+        }
         recordClip();   // a copy made while another keyboard was active
         if (host != null) host.onNewField();   // a bubble comes back as a floating keyboard
         if (root != null) {

@@ -61,7 +61,8 @@ public class WorkspaceActivity extends Activity implements DevService.StateListe
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(Color.BLACK);
+        root.setBackgroundColor(Skin.cur().bg);
+        if (Skin.cur().stage) root.setFitsSystemWindows(true);
 
         head = UiKit.header(this, "Workspace");
         if (head.getChildAt(1) instanceof TextView) {
@@ -84,7 +85,7 @@ public class WorkspaceActivity extends Activity implements DevService.StateListe
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         View hair = new View(this);
-        hair.setBackgroundColor(0xFF1C1C1C);
+        hair.setBackgroundColor(Skin.cur().hair);
         root.addView(hair, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 1));
 
         android.widget.FrameLayout stage = new android.widget.FrameLayout(this);
@@ -110,7 +111,7 @@ public class WorkspaceActivity extends Activity implements DevService.StateListe
         taskbar.setPadding(dp(8), dp(6), dp(8), dp(6));
         taskbarScroller = new HorizontalScrollView(this);
         taskbarScroller.setHorizontalScrollBarEnabled(false);
-        taskbarScroller.setBackgroundColor(0xFF0C0C0C);
+        taskbarScroller.setBackgroundColor(Skin.pick(0xFF0C0C0C, 0x33000000));
         taskbarScroller.addView(taskbar);
         taskbarScroller.setVisibility(View.GONE);
         root.addView(taskbarScroller, new LinearLayout.LayoutParams(
@@ -485,7 +486,7 @@ public class WorkspaceActivity extends Activity implements DevService.StateListe
     private void buildPopup(View anchor, String[] items, Pick pick, int xoff, int grav) {
         LinearLayout menu = new LinearLayout(this);
         menu.setOrientation(LinearLayout.VERTICAL);
-        menu.setBackground(UiKit.rounded(this, Color.BLACK, 0xFF3A3A3A, 1.5f, UiKit.R_SM));
+        menu.setBackground(UiKit.rounded(this, Color.BLACK, Skin.pick(0xFF3A3A3A, 0x4DFFFFFF), 1.5f, UiKit.R_SM));
         UiKit.clipRounded(this, menu, UiKit.R_SM);
         int pad = dp(6);
         menu.setPadding(pad, pad, pad, pad);

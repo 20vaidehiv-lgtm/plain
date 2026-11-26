@@ -179,7 +179,7 @@ final class FloatingHost extends FrameLayout {
             bp.gravity = Gravity.TOP | Gravity.START;
             box.setScaleX(scale);
             box.setScaleY(scale);
-            box.setBackground(UiKit.rounded(getContext(), 0xFF0A0A0A, 0xFF2C2C2C, 1f, 14));
+            box.setBackground(UiKit.rounded(getContext(), PanelKit.BG, PanelKit.pick(0xFF2C2C2C, 0x4DFFFFFF), 1f, PanelKit.stage ? 20 : 14));
             box.setOutlineProvider(new ViewOutlineProvider() {
                 @Override
                 public void getOutline(View v, Outline outline) {
@@ -335,7 +335,7 @@ final class FloatingHost extends FrameLayout {
 
         @Override
         protected void onDraw(Canvas c) {
-            c.drawColor(0xFF161616);
+            c.drawColor(PanelKit.pick(0xFF161616, 0xFF5546D6));
             float w = getWidth(), h = getHeight();
             paint.setStyle(Paint.Style.FILL);
             paint.setColor(0x44FFFFFF);

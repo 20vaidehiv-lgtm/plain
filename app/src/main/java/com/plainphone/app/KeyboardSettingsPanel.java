@@ -165,12 +165,12 @@ final class KeyboardSettingsPanel extends LinearLayout {
         t.setText(title);
         t.setTextSize(13);
         t.setTextColor(PanelKit.FG);
-        t.setTypeface(Fonts.cascadiaMono(ctx));
+        t.setTypeface(PanelKit.font(ctx));
         TextView h = new TextView(ctx);
         h.setText(hint);
         h.setTextSize(10.5f);
         h.setTextColor(PanelKit.DIM);
-        h.setTypeface(Fonts.cascadiaMono(ctx));
+        h.setTypeface(PanelKit.font(ctx));
         text.addView(t);
         text.addView(h);
         return text;
@@ -178,7 +178,7 @@ final class KeyboardSettingsPanel extends LinearLayout {
 
     private void divider(Context ctx) {
         View line = new View(ctx);
-        line.setBackgroundColor(0xFF181818);
+        line.setBackgroundColor(PanelKit.pick(0xFF181818, PanelKit.LINE));
         list.addView(line, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 1));
     }
 
@@ -202,19 +202,19 @@ final class KeyboardSettingsPanel extends LinearLayout {
         t.setText(title);
         t.setTextSize(13);
         t.setTextColor(PanelKit.FG);
-        t.setTypeface(Fonts.cascadiaMono(ctx));
+        t.setTypeface(PanelKit.font(ctx));
         TextView h = new TextView(ctx);
         h.setText(hint);
         h.setTextSize(10.5f);
         h.setTextColor(PanelKit.DIM);
-        h.setTypeface(Fonts.cascadiaMono(ctx));
+        h.setTypeface(PanelKit.font(ctx));
         text.addView(t);
         text.addView(h);
         row.addView(text, new LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         row.addView(PanelKit.chipSmall(ctx, button, false, v -> open.run()));
         list.addView(row, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         View line = new View(ctx);
-        line.setBackgroundColor(0xFF181818);
+        line.setBackgroundColor(PanelKit.pick(0xFF181818, PanelKit.LINE));
         list.addView(line, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 1));
     }
 
@@ -230,12 +230,12 @@ final class KeyboardSettingsPanel extends LinearLayout {
         t.setText(title);
         t.setTextSize(13);
         t.setTextColor(PanelKit.FG);
-        t.setTypeface(Fonts.cascadiaMono(ctx));
+        t.setTypeface(PanelKit.font(ctx));
         TextView h = new TextView(ctx);
         h.setText(hint);
         h.setTextSize(10.5f);
         h.setTextColor(PanelKit.DIM);
-        h.setTypeface(Fonts.cascadiaMono(ctx));
+        h.setTypeface(PanelKit.font(ctx));
         text.addView(t);
         text.addView(h);
         row.addView(text, new LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
@@ -248,7 +248,7 @@ final class KeyboardSettingsPanel extends LinearLayout {
         list.addView(row, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         View line = new View(ctx);
-        line.setBackgroundColor(0xFF181818);
+        line.setBackgroundColor(PanelKit.pick(0xFF181818, PanelKit.LINE));
         list.addView(line, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 1));
     }
 }

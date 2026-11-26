@@ -59,7 +59,7 @@ final class SearchPanel extends LinearLayout {
 
         queryBar = new TextView(ctx);
         queryBar.setTextSize(13);
-        queryBar.setTypeface(Fonts.cascadiaMono(ctx));
+        queryBar.setTypeface(PanelKit.font(ctx));
         queryBar.setSingleLine(true);
         queryBar.setEllipsize(android.text.TextUtils.TruncateAt.END);
         queryBar.setGravity(Gravity.CENTER_VERTICAL);
@@ -91,13 +91,13 @@ final class SearchPanel extends LinearLayout {
         pinTitle.setTextSize(12);
         pinTitle.setGravity(Gravity.CENTER);
         pinTitle.setTextColor(PanelKit.DIM);
-        pinTitle.setTypeface(Fonts.cascadiaMono(ctx));
+        pinTitle.setTypeface(PanelKit.font(ctx));
         pinBox.addView(pinTitle, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         pinDots = new TextView(ctx);
         pinDots.setTextSize(20);
         pinDots.setGravity(Gravity.CENTER);
         pinDots.setTextColor(android.graphics.Color.WHITE);
-        pinDots.setTypeface(Fonts.cascadiaMono(ctx));
+        pinDots.setTypeface(PanelKit.font(ctx));
         pinDots.setPadding(0, PanelKit.dp(ctx, 4), 0, PanelKit.dp(ctx, 4));
         pinBox.addView(pinDots, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         String[][] pad = {{"1", "2", "3"}, {"4", "5", "6"}, {"7", "8", "9"}, {"x", "0", "ok"}};
@@ -120,7 +120,7 @@ final class SearchPanel extends LinearLayout {
         off.setTextSize(12);
         off.setGravity(Gravity.CENTER);
         off.setTextColor(PanelKit.DIM);
-        off.setTypeface(Fonts.cascadiaMono(ctx));
+        off.setTypeface(PanelKit.font(ctx));
         off.setVisibility(GONE);
         addView(off, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
@@ -333,7 +333,7 @@ final class SearchPanel extends LinearLayout {
         t.setTextSize(12);
         t.setGravity(Gravity.CENTER);
         t.setTextColor(PanelKit.DIM);
-        t.setTypeface(Fonts.cascadiaMono(ctx));
+        t.setTypeface(PanelKit.font(ctx));
         t.setPadding(PanelKit.dp(ctx, 12), PanelKit.dp(ctx, 14), PanelKit.dp(ctx, 12), PanelKit.dp(ctx, 14));
         return t;
     }
@@ -371,7 +371,7 @@ final class SearchPanel extends LinearLayout {
         TextView title = new TextView(ctx);
         title.setTextSize(13);
         title.setTextColor(PanelKit.FG);
-        title.setTypeface(Fonts.cascadiaMono(ctx));
+        title.setTypeface(PanelKit.font(ctx));
         title.setSingleLine(true);
         title.setEllipsize(android.text.TextUtils.TruncateAt.END);
         title.setText(q.empty ? h.title : Highlight.apply(h.title, q));
@@ -380,7 +380,7 @@ final class SearchPanel extends LinearLayout {
             TextView sub = new TextView(ctx);
             sub.setTextSize(10.5f);
             sub.setTextColor(PanelKit.DIM);
-            sub.setTypeface(Fonts.cascadiaMono(ctx));
+            sub.setTypeface(PanelKit.font(ctx));
             sub.setSingleLine(true);
             sub.setEllipsize(android.text.TextUtils.TruncateAt.END);
             sub.setText(q.empty ? h.subtitle : Highlight.apply(h.subtitle, q));

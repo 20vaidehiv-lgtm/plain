@@ -13,7 +13,39 @@ import android.widget.TextView;
 /** Small shared pieces for the keyboard's clipboard, emoji and translate panels. */
 final class PanelKit {
 
-    static final int FG = 0xFFD2D2D2, DIM = 0xFF666666, LINE = 0xFF242424, KEY = 0xFF161616, DOWN = 0xFF2B2B2B;
+    /**
+     * The keyboard's colours, for the chosen home style. They are not taken from {@link Skin}: the
+     * keyboard runs as a service, with no screen of Plain's in front.
+     */
+    static boolean stage;
+    static int FG, DIM, LINE, KEY, DOWN, BG, SHEET, ACCENT, ACCENT_DOWN, ON_ACCENT;
+
+    static {
+        applyStyle(false);
+    }
+
+    static void applyStyle(boolean stageStyle) {
+        stage = stageStyle;
+        FG = pick(0xFFD2D2D2, 0xFFE7EBFB);
+        DIM = pick(0xFF666666, 0xFF8A93B8);
+        LINE = pick(0xFF242424, 0x26FFFFFF);
+        KEY = pick(0xFF161616, 0x1AFFFFFF);
+        DOWN = pick(0xFF2B2B2B, 0x4D6D5EF5);
+        BG = pick(0xFF0A0A0A, 0xFF11162C);
+        SHEET = pick(0xFF101010, 0xFF1C2238);
+        ACCENT = pick(0xFFFFFFFF, 0xFF6D5EF5);
+        ACCENT_DOWN = pick(0xFFBBBBBB, 0xFF5546D6);
+        ON_ACCENT = pick(0xFF000000, 0xFFFFFFFF);
+    }
+
+    /** The keyboard's typeface. */
+    static android.graphics.Typeface font(Context c) {
+        return stage ? StageUi.font(c, 600) : Fonts.cascadiaMono(c);
+    }
+
+    static int pick(int minimal, int stageColour) {
+        return stage ? stageColour : minimal;
+    }
 
     private PanelKit() {}
 
@@ -30,7 +62,7 @@ final class PanelKit {
         TextView t = new TextView(c);
         t.setText(text);
         t.setTextSize(12);
-        t.setTypeface(Fonts.cascadiaMono(c));
+        t.setTypeface(PanelKit.font(c));
         t.setGravity(Gravity.CENTER);
         t.setSingleLine(true);
         centerText(t);
@@ -54,8 +86,8 @@ final class PanelKit {
     /** Switch a chip between the white (primary) and dark look. */
     static void styleChip(Context c, TextView t, boolean on) {
         if (on) {
-            t.setTextColor(Color.BLACK);
-            t.setBackground(UiKit.pressable(c, Color.WHITE, 0xFFBBBBBB, Color.WHITE, 1f, 9));
+            t.setTextColor(ON_ACCENT);
+            t.setBackground(UiKit.pressable(c, ACCENT, ACCENT_DOWN, ACCENT, 1f, 9));
         } else {
             t.setTextColor(FG);
             t.setBackground(UiKit.pressable(c, KEY, DOWN, LINE, 1f, 9));
@@ -76,7 +108,7 @@ final class PanelKit {
         t.setText(text);
         t.setTextSize(11);
         t.setTextColor(DIM);
-        t.setTypeface(Fonts.cascadiaMono(c));
+        t.setTypeface(PanelKit.font(c));
         t.setPadding(dp(c, 10), dp(c, 6), dp(c, 10), dp(c, 6));
         t.setOnClickListener(click);
         return t;
@@ -98,12 +130,12 @@ final class PanelKit {
             TextView t = new TextView(c);
             t.setText(labels[i]);
             t.setTextSize(11.5f);
-            t.setTypeface(Fonts.cascadiaMono(c));
+            t.setTypeface(PanelKit.font(c));
             t.setGravity(Gravity.CENTER);
             t.setPadding(dp(c, 11), dp(c, 6), dp(c, 11), dp(c, 6));
             boolean on = i == selected;
-            t.setTextColor(on ? Color.BLACK : 0xFF8A8A8A);
-            if (on) t.setBackground(UiKit.rounded(c, Color.WHITE, Color.WHITE, 0f, 7));
+            t.setTextColor(on ? ON_ACCENT : pick(0xFF8A8A8A, DIM));
+            if (on) t.setBackground(UiKit.rounded(c, ACCENT, ACCENT, 0f, 7));
             t.setOnClickListener(v -> pick.accept(idx));
             android.widget.LinearLayout.LayoutParams lp = new android.widget.LinearLayout.LayoutParams(
                     android.view.ViewGroup.LayoutParams.WRAP_CONTENT, android.view.ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -122,9 +154,9 @@ final class PanelKit {
             @Override
             protected void onDraw(Canvas canvas) {
                 float w = getWidth(), h = getHeight(), r = h / 2f;
-                p.setColor(state[0] ? Color.WHITE : 0xFF2A2A2A);
+                p.setColor(state[0] ? ACCENT : pick(0xFF2A2A2A, 0x40FFFFFF));
                 canvas.drawRoundRect(0, 0, w, h, r, r, p);
-                p.setColor(state[0] ? Color.BLACK : 0xFF777777);
+                p.setColor(state[0] ? ON_ACCENT : pick(0xFF777777, 0xFFFFFFFF));
                 float cx = state[0] ? w - r : r;
                 canvas.drawCircle(cx, r, r - dp(getContext(), 3), p);
             }
@@ -146,7 +178,7 @@ final class PanelKit {
         t.setTextSize(10);
         t.setLetterSpacing(0.2f);
         t.setTextColor(DIM);
-        t.setTypeface(Fonts.cascadiaMono(c));
+        t.setTypeface(PanelKit.font(c));
         return t;
     }
 
@@ -163,7 +195,7 @@ final class PanelKit {
 
         void setActive(boolean on) {
             active = on;
-            setBackground(on ? UiKit.rounded(getContext(), Color.WHITE, Color.WHITE, 0f, 9) : null);
+            setBackground(on ? UiKit.rounded(getContext(), ACCENT, ACCENT, 0f, 9) : null);
             invalidate();
         }
 
@@ -182,7 +214,7 @@ final class PanelKit {
                 android.graphics.drawable.LayerDrawable d = new android.graphics.drawable.LayerDrawable(
                         new android.graphics.drawable.Drawable[]{
                                 UiKit.rounded(getContext(), KEY, KEY, 0f, 8),
-                                new android.graphics.drawable.ColorDrawable(Color.WHITE)});
+                                new android.graphics.drawable.ColorDrawable(ACCENT)});
                 d.setLayerInset(1, dp(getContext(), 10), dp(getContext(), 28), dp(getContext(), 10), 0);
                 setBackground(d);
             } else {
@@ -203,7 +235,7 @@ final class PanelKit {
 
         @Override
         protected void onDraw(Canvas canvas) {
-            int color = tab ? (tabOn ? Color.WHITE : 0xFF7A7A7A) : active ? Color.BLACK : fill ? Color.WHITE : FG;
+            int color = tab ? (tabOn ? Color.WHITE : pick(0xFF7A7A7A, DIM)) : active ? ON_ACCENT : fill ? Color.WHITE : FG;
             float s = Math.min(getWidth(), getHeight()) * iconScale;
             if (kind == KeyIcons.KEYS) {
                 drawAbc(canvas, color, s);
@@ -215,7 +247,7 @@ final class PanelKit {
         /** "ABC" as three Cascadia Mono letters: A low on the left, B above C on the right. */
         private void drawAbc(Canvas canvas, int color, float s) {
             Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-            p.setTypeface(Fonts.cascadiaMono(getContext()));
+            p.setTypeface(PanelKit.font(getContext()));
             p.setColor(color);
             p.setFakeBoldText(true);
             float cx = getWidth() / 2f, cy = getHeight() / 2f;

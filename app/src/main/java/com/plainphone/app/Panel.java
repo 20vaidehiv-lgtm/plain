@@ -49,7 +49,8 @@ final class Panel extends LinearLayout {
 
         setOrientation(VERTICAL);
         int b = dp(2);
-        setBackground(UiKit.rounded(ctx, Color.BLACK, 0xFF5A5A5A, b, UiKit.R_SM));
+        setBackground(UiKit.rounded(ctx, Skin.pick(Color.BLACK, 0xFF10141B), Skin.pick(0xFF5A5A5A, 0x59FFFFFF), b,
+                Skin.cur().stage ? UiKit.R_MD : UiKit.R_SM));
         setPadding(b, b, b, b); // keep the body off the border so the stroke shows
         UiKit.clipRounded(ctx, this, UiKit.R_SM);
         setElevation(dp(8));

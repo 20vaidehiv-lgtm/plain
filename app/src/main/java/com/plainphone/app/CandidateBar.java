@@ -76,7 +76,7 @@ final class CandidateBar extends HorizontalScrollView {
         t.setText(text);
         t.setTextSize(size);
         t.setTextColor(color);
-        t.setTypeface(Fonts.cascadiaMono(ctx));
+        t.setTypeface(PanelKit.font(ctx));
         t.setSingleLine(true);
         t.setGravity(Gravity.CENTER);
         t.setPadding(PanelKit.dp(ctx, padDp), 0, PanelKit.dp(ctx, padDp), 0);

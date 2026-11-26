@@ -62,6 +62,8 @@ final class DevKeyboardView extends View {
     private static final class KeyRect {
         final Key key;
         final RectF r = new RectF();
+        /** In the developer row, which Stage tints. */
+        boolean dev;
 
         KeyRect(Key key) {
             this.key = key;
@@ -102,8 +104,12 @@ final class DevKeyboardView extends View {
     private final long[] lastTap = new long[3];
 
     private static final int ROW_DEV = 0, ROW_NUM = 1, ROW_KEYS = 2;
-    private static final int KEY_BG = 0xFF161616, FN_BG = 0xFF0F0F0F, DOWN_BG = 0xFF2B2B2B,
-            KEY_FG = 0xFFD2D2D2, FN_FG = 0xFF9A9A9A, HINT_FG = 0xFF585858;
+    private static int keyBg() { return PanelKit.pick(0xFF161616, 0x24FFFFFF); }
+    private static int fnBg() { return PanelKit.pick(0xFF0F0F0F, 0x12FFFFFF); }
+    private static int downBg() { return PanelKit.pick(0xFF2B2B2B, 0xFF6D5EF5); }
+    private static int keyFg() { return PanelKit.pick(0xFFD2D2D2, 0xFFFFFFFF); }
+    private static int fnFg() { return PanelKit.pick(0xFF9A9A9A, 0xFFC6CDEA); }
+    private static int hintFg() { return PanelKit.pick(0xFF585858, 0x80FFFFFF); }
 
     private List<List<Key>> rows = new ArrayList<>();
     private List<Integer> rowKinds = new ArrayList<>();
@@ -122,12 +128,12 @@ final class DevKeyboardView extends View {
     DevKeyboardView(Context ctx, Listener listener) {
         super(ctx);
         this.listener = listener;
-        setBackgroundColor(Skin.pick(0xFF0A0A0A, 0x33000000));
-        text.setTypeface(Fonts.cascadiaMono(ctx));
+        setBackgroundColor(PanelKit.stage ? 0 : 0xFF0A0A0A);   // Stage: the keyboard's own ground shows
+        text.setTypeface(PanelKit.stage ? StageUi.font(ctx, 600) : Fonts.cascadiaMono(ctx));
         text.setTextAlign(Paint.Align.CENTER);
-        hint.setTypeface(Fonts.cascadiaMono(ctx));
+        hint.setTypeface(PanelKit.stage ? StageUi.font(ctx, 600) : Fonts.cascadiaMono(ctx));
         hint.setTextAlign(Paint.Align.RIGHT);
-        hint.setColor(HINT_FG);
+        hint.setColor(hintFg());
         hint.setTextSize(dp(8.5f));
         refresh();
     }
@@ -339,6 +345,7 @@ final class DevKeyboardView extends View {
                 float kw = key.w * unit;
                 if (!key.id.isEmpty()) {
                     KeyRect kr = new KeyRect(key);
+                    kr.dev = rowKinds.get(ri) == ROW_DEV;
                     // keys of the arrow block touch each other; only its outer ends keep the gap
                     float l = key.block && i > 0 && row.get(i - 1).block ? x : x + gap;
                     float r = key.block && i < row.size() - 1 && row.get(i + 1).block ? x + kw : x + kw - gap;
@@ -381,7 +388,7 @@ final class DevKeyboardView extends View {
     @Override
     protected void onDraw(Canvas canvas) {
         if (builtW != getWidth()) buildRects(getWidth());
-        float radius = dp(9);
+        float radius = dp(PanelKit.stage ? 8 : 9);
         for (List<KeyRect> line : rects) {
             for (int i = 0; i < line.size(); i++) {
                 KeyRect kr = line.get(i);
@@ -392,9 +399,27 @@ final class DevKeyboardView extends View {
                 boolean lit = state > 0;
                 boolean enter = id.equals("Enter");
                 boolean fn = isFn(id);
-                int bg = lit || enter ? (enter && down ? 0xFFBBBBBB : Color.WHITE)
-                        : down ? DOWN_BG : fn ? FN_BG : KEY_BG;
-                int fg = lit || enter ? Color.BLACK : fn ? FN_FG : KEY_FG;
+                int bg = lit || enter ? (enter && down ? PanelKit.ACCENT_DOWN : PanelKit.ACCENT)
+                        : down ? downBg() : fn ? fnBg() : keyBg();
+                int fg = lit || enter ? PanelKit.ON_ACCENT : fn ? fnFg() : keyFg();
+                if (PanelKit.stage) {
+                    // The developer row is tinted violet; a locked modifier turns white.
+                    if (kr.dev && !down && !lit) {
+                        bg = 0x296D5EF5;
+                        fg = 0xFFD5D0FF;
+                    }
+                    if (state == 2) {
+                        bg = 0xFFFFFFFF;
+                        fg = 0xFF2B2380;
+                    }
+                    // A shadow line under each key.
+                    fill.setStyle(Paint.Style.FILL);
+                    fill.setColor(0x4D000000);
+                    if (!kr.key.block) {
+                        canvas.drawRoundRect(kr.r.left, kr.r.top + dp(1.5f), kr.r.right, kr.r.bottom + dp(1.5f),
+                                radius, radius, fill);
+                    }
+                }
                 fill.setStyle(Paint.Style.FILL);
                 fill.setColor(bg);
                 if (kr.key.block) {
@@ -405,25 +430,25 @@ final class DevKeyboardView extends View {
                     keyPath.addRoundRect(kr.r, new float[]{lr, lr, rr, rr, rr, rr, lr, lr}, Path.Direction.CW);
                     canvas.drawPath(keyPath, fill);
                     if (!first) {
-                        fill.setColor(Color.BLACK);
+                        fill.setColor(PanelKit.pick(0xFF000000, 0x40000000));
                         canvas.drawRect(kr.r.left - dp(0.5f), kr.r.top, kr.r.left + dp(0.5f), kr.r.bottom, fill);
                     }
                 } else {
                     canvas.drawRoundRect(kr.r, radius, radius, fill);
                 }
                 if (state == 2) {
-                    fill.setColor(Color.BLACK);
+                    fill.setColor(PanelKit.pick(0xFF000000, 0xFF2B2380));
                     canvas.drawCircle(kr.r.right - dp(7), kr.r.top + dp(7), dp(2.5f), fill);
                 }
 
                 float cx = kr.r.centerX(), cy = kr.r.centerY();
                 int icon = KeyIcons.forId(id);
                 if (id.equals("Space") && multiLang) {
-                    text.setColor(0xFF777777);
+                    text.setColor(PanelKit.pick(0xFF777777, 0xFFAEB6D6));
                     text.setTextSize(dp(11));
                     canvas.drawText(langName, cx, cy - (text.ascent() + text.descent()) / 2f, text);
                 } else if (id.equals("Space")) {
-                    fill.setColor(0xFF3A3A3A);
+                    fill.setColor(PanelKit.pick(0xFF3A3A3A, 0x59FFFFFF));
                     float hw = kr.r.width() * 0.15f;
                     canvas.drawRoundRect(cx - hw, cy - dp(1), cx + hw, cy + dp(1), dp(1), dp(1), fill);
                 } else if (id.equals("Ime") && multiLang) {
@@ -455,9 +480,9 @@ final class DevKeyboardView extends View {
         float left = Math.max(dp(2), Math.min(getWidth() - dp(2) - w, k.centerX() - w / 2f));
         float top = Math.max(dp(1), k.top - h - dp(4));
         fill.setStyle(Paint.Style.FILL);
-        fill.setColor(Color.WHITE);
+        fill.setColor(PanelKit.ACCENT);
         canvas.drawRoundRect(left, top, left + w, top + h, dp(12), dp(12), fill);
-        text.setColor(Color.BLACK);
+        text.setColor(PanelKit.ON_ACCENT);
         text.setTextSize(dp(28));
         canvas.drawText(bubbleText, left + w / 2f, top + h / 2f - (text.ascent() + text.descent()) / 2f, text);
     }

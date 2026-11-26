@@ -115,6 +115,7 @@ public class AddStickerActivity extends Activity implements StickerCanvasView.Li
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         if (savedInstanceState != null) { finish(); return; }
+        PanelKit.applyStyle(Config.getHomeStyle(this) == HomeStyle.STAGE);
         String start = getIntent().getStringExtra(EXTRA_COLLECTION);
         if (start != null && !start.isEmpty()) collection = start;
         StickerLib.load(this);

@@ -41,8 +41,9 @@ class UiKit {
      *  (as the app's older GradientDrawables used); {@code radiusDp} is scaled. */
     static GradientDrawable rounded(Context c, int fill, int strokeColor, float strokePx, float radiusDp) {
         if (Skin.cur().stage) {
-            // The near-black boxes and grey edges of the Minimal look become frosted ones.
-            if (isNearBlack(fill)) fill = Skin.cur().card;
+            // The near-black boxes and grey edges of the Minimal look become navy ones.
+            // Opaque enough for a popup: these boxes also sit over other content.
+            if (isNearBlack(fill)) fill = Skin.cur().surface;
             if (strokeColor == 0xFF2C2C2C || strokeColor == 0xFF262626 || strokeColor == 0xFF1C1C1C) {
                 strokeColor = Skin.cur().outline;
             }

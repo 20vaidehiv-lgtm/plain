@@ -106,7 +106,7 @@ final class ClipboardPanel extends FrameLayout {
 
         searchBar = new TextView(ctx);
         searchBar.setTextSize(12);
-        searchBar.setTypeface(Fonts.cascadiaMono(ctx));
+        searchBar.setTypeface(PanelKit.font(ctx));
         searchBar.setSingleLine(true);
         searchBar.setGravity(Gravity.CENTER_VERTICAL);
         searchBar.setPadding(PanelKit.dp(ctx, 12), 0, PanelKit.dp(ctx, 12), 0);
@@ -157,14 +157,14 @@ final class ClipboardPanel extends FrameLayout {
 
         viewer = new LinearLayout(ctx);
         viewer.setOrientation(LinearLayout.VERTICAL);
-        viewer.setBackgroundColor(Skin.pick(0xFF0A0A0A, 0x33000000));
+        viewer.setBackgroundColor(PanelKit.BG);
         viewer.setVisibility(GONE);
         viewerImage = new ZoomImageView(ctx);   // pinch to zoom, drag to pan, double-tap to toggle
         FrameLayout stage = new FrameLayout(ctx);
         stage.addView(viewerImage, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         PanelKit.IconView back = new PanelKit.IconView(ctx, KeyIcons.LEFT);
-        back.setBackground(UiKit.rounded(ctx, 0xCC161616, 0xFF2B2B2B, 1f, 10));
+        back.setBackground(UiKit.rounded(ctx, PanelKit.pick(0xCC161616, 0xCC1C2238), PanelKit.pick(0xFF2B2B2B, PanelKit.LINE), 1f, 10));
         back.setOnClickListener(v -> closeViewer());
         FrameLayout.LayoutParams backLp = new FrameLayout.LayoutParams(PanelKit.dp(ctx, 30), PanelKit.dp(ctx, 26));
         backLp.gravity = Gravity.TOP | Gravity.START;
@@ -364,7 +364,7 @@ final class ClipboardPanel extends FrameLayout {
             empty.setGravity(Gravity.CENTER);
             empty.setTextSize(12);
             empty.setTextColor(PanelKit.DIM);
-            empty.setTypeface(Fonts.cascadiaMono(ctx));
+            empty.setTypeface(PanelKit.font(ctx));
             empty.setPadding(0, PanelKit.dp(ctx, 40), 0, 0);
             list.addView(empty, cell(ctx, COLUMNS));
             return;
@@ -407,7 +407,7 @@ final class ClipboardPanel extends FrameLayout {
             t.setText(query.isEmpty() ? item.text : Highlight.apply(item.text, TextMatch.prepare(query)));
             t.setTextSize(12);
             t.setTextColor(PanelKit.FG);
-            t.setTypeface(Fonts.cascadiaMono(ctx));
+            t.setTypeface(PanelKit.font(ctx));
             t.setGravity(Gravity.START | Gravity.TOP);
             t.setMaxLines(3);
             t.setPadding(0, 0, PanelKit.dp(ctx, 12), 0);
@@ -499,7 +499,7 @@ final class ClipboardPanel extends FrameLayout {
         tag.setText(a.label);
         tag.setTextSize(10);
         tag.setTextColor(0xFF000000);
-        tag.setTypeface(Fonts.cascadiaMono(ctx));
+        tag.setTypeface(PanelKit.font(ctx));
         tag.setPadding(PanelKit.dp(ctx, 7), PanelKit.dp(ctx, 3), PanelKit.dp(ctx, 7), PanelKit.dp(ctx, 3));
         tag.setBackground(UiKit.rounded(ctx, 0xFFCFCFCF, 0xFFCFCFCF, 0f, 6));
         tag.setOnClickListener(v -> {

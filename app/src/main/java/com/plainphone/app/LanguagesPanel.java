@@ -98,7 +98,7 @@ final class LanguagesPanel extends LinearLayout {
         tag.setText(l.tag);
         tag.setTextSize(9);
         tag.setTextColor(0xFF888888);
-        tag.setTypeface(Fonts.cascadiaMono(ctx));
+        tag.setTypeface(PanelKit.font(ctx));
         tag.setPadding(PanelKit.dp(ctx, 4), 0, PanelKit.dp(ctx, 4), 0);
         tag.setBackground(UiKit.rounded(ctx, 0x00000000, 0xFF333333, 1f, 5));
         line1.addView(tag);
@@ -106,7 +106,7 @@ final class LanguagesPanel extends LinearLayout {
         name.setText(l.nativeName);
         name.setTextSize(14);
         name.setTextColor(on ? PanelKit.FG : 0xFF707070);
-        name.setTypeface(Fonts.cascadiaMono(ctx));
+        name.setTypeface(PanelKit.font(ctx));
         name.setPadding(PanelKit.dp(ctx, 8), 0, 0, 0);
         line1.addView(name);
         text.addView(line1);
@@ -114,7 +114,7 @@ final class LanguagesPanel extends LinearLayout {
         sub.setText(on ? "layout: " + l.layoutOrDefault(Config.getKbLayout(ctx, l.id)) : "off");
         sub.setTextSize(10.5f);
         sub.setTextColor(PanelKit.DIM);
-        sub.setTypeface(Fonts.cascadiaMono(ctx));
+        sub.setTypeface(PanelKit.font(ctx));
         text.addView(sub);
         row.addView(text, new LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
@@ -142,7 +142,7 @@ final class LanguagesPanel extends LinearLayout {
         row.addView(sw);
 
         View line = new View(ctx);
-        line.setBackgroundColor(0xFF181818);
+        line.setBackgroundColor(PanelKit.pick(0xFF181818, PanelKit.LINE));
         LinearLayout wrap = new LinearLayout(ctx);
         wrap.setOrientation(VERTICAL);
         wrap.setTag(row.getTag());
@@ -179,7 +179,7 @@ final class LanguagesPanel extends LinearLayout {
 
         void startDrag(View row) {
             dragging = row;
-            row.setBackgroundColor(0xFF161616);
+            row.setBackgroundColor(PanelKit.KEY);
         }
 
         void endDrag() {

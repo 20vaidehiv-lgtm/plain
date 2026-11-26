@@ -120,7 +120,17 @@ final class KeyboardRoot extends LinearLayout {
         super(ctx);
         this.keyListener = keyListener;
         setOrientation(VERTICAL);
-        setBackgroundColor(0xFF0A0A0A);
+        if (PanelKit.stage) {
+            android.graphics.drawable.GradientDrawable ground = new android.graphics.drawable.GradientDrawable();
+            ground.setColor(PanelKit.BG);
+            float r = PanelKit.dp(ctx, 20);
+            ground.setCornerRadii(new float[]{r, r, r, r, 0, 0, 0, 0});
+            ground.setStroke(PanelKit.dp(ctx, 1), 0x33FFFFFF);
+            setBackground(ground);
+            setClipToOutline(true);
+        } else {
+            setBackgroundColor(PanelKit.BG);
+        }
 
         typing = new TypingController(new TypingController.Sink() {
             @Override
@@ -261,7 +271,7 @@ final class KeyboardRoot extends LinearLayout {
         composeBar.setPadding(PanelKit.dp(ctx, 6), PanelKit.dp(ctx, 4), PanelKit.dp(ctx, 6), PanelKit.dp(ctx, 4));
         composeText = new TextView(ctx);
         composeText.setTextSize(13);
-        composeText.setTypeface(Fonts.cascadiaMono(ctx));
+        composeText.setTypeface(PanelKit.font(ctx));
         composeText.setMaxLines(2);
         composeText.setMinHeight(PanelKit.dp(ctx, 36));
         composeText.setGravity(Gravity.CENTER_VERTICAL);
@@ -458,7 +468,7 @@ final class KeyboardRoot extends LinearLayout {
 
         LinearLayout list = new LinearLayout(ctx);
         list.setOrientation(VERTICAL);
-        list.setBackground(UiKit.rounded(ctx, 0xFF101010, 0xFF333333, 1f, 12));
+        list.setBackground(UiKit.rounded(ctx, PanelKit.SHEET, PanelKit.pick(0xFF333333, PanelKit.LINE), 1f, 12));
         list.setPadding(PanelKit.dp(ctx, 6), PanelKit.dp(ctx, 4), PanelKit.dp(ctx, 6), PanelKit.dp(ctx, 4));
         for (int i = 0; i < langs.size(); i++) {
             final int idx = i;
@@ -471,7 +481,7 @@ final class KeyboardRoot extends LinearLayout {
             list.addView(row);
         }
         View line = new View(ctx);
-        line.setBackgroundColor(0xFF242424);
+        line.setBackgroundColor(PanelKit.LINE);
         LayoutParams llp = new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 1);
         llp.topMargin = PanelKit.dp(ctx, 3);
         llp.bottomMargin = PanelKit.dp(ctx, 3);
@@ -503,26 +513,26 @@ final class KeyboardRoot extends LinearLayout {
         LinearLayout row = new LinearLayout(ctx);
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setPadding(PanelKit.dp(ctx, 8), 0, PanelKit.dp(ctx, 8), 0);
-        row.setBackground(current ? UiKit.rounded(ctx, 0xFF1B1B1B, 0xFF1B1B1B, 0f, 8) : null);
+        row.setBackground(current ? UiKit.rounded(ctx, PanelKit.pick(0xFF1B1B1B, PanelKit.DOWN), 0, 0f, 8) : null);
         TextView t = new TextView(ctx);
         t.setText(tag);
         t.setTextSize(9);
-        t.setTextColor(0xFF888888);
-        t.setTypeface(Fonts.cascadiaMono(ctx));
+        t.setTextColor(PanelKit.pick(0xFF888888, PanelKit.DIM));
+        t.setTypeface(PanelKit.font(ctx));
         t.setGravity(Gravity.CENTER);
         row.addView(t, new LayoutParams(PanelKit.dp(ctx, 28), ViewGroup.LayoutParams.WRAP_CONTENT));
         TextView n = new TextView(ctx);
         n.setText(name);
         n.setTextSize(14);
         n.setTextColor(current ? Color.WHITE : PanelKit.FG);
-        n.setTypeface(Fonts.cascadiaMono(ctx));
+        n.setTypeface(PanelKit.font(ctx));
         n.setPadding(PanelKit.dp(ctx, 8), 0, 0, 0);
         row.addView(n, new LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         TextView r = new TextView(ctx);
         r.setText(right);
         r.setTextSize(10.5f);
         r.setTextColor(PanelKit.DIM);
-        r.setTypeface(Fonts.cascadiaMono(ctx));
+        r.setTypeface(PanelKit.font(ctx));
         row.addView(r);
         row.setMinimumHeight(PanelKit.dp(ctx, 40));
         return row;

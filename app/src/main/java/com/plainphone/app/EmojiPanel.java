@@ -86,7 +86,7 @@ final class EmojiPanel extends FrameLayout {
 
         searchBar = new TextView(ctx);
         searchBar.setTextSize(12);
-        searchBar.setTypeface(Fonts.cascadiaMono(ctx));
+        searchBar.setTypeface(PanelKit.font(ctx));
         searchBar.setSingleLine(true);
         searchBar.setGravity(Gravity.CENTER_VERTICAL);
         searchBar.setPadding(PanelKit.dp(ctx, 12), 0, PanelKit.dp(ctx, 12), 0);
@@ -232,7 +232,7 @@ final class EmojiPanel extends FrameLayout {
             none.setText("No emoji found");
             none.setTextSize(12);
             none.setTextColor(PanelKit.DIM);
-            none.setTypeface(Fonts.cascadiaMono(ctx));
+            none.setTypeface(PanelKit.font(ctx));
             none.setGravity(Gravity.CENTER);
             none.setPadding(0, PanelKit.dp(ctx, 24), 0, 0);
             grid.addView(none, cell(COLUMNS, 0));
@@ -485,7 +485,7 @@ final class EmojiPanel extends FrameLayout {
             add.setText("+ Add");
             add.setTextSize(12);
             add.setTextColor(0xFFFFFFFF);
-            add.setTypeface(Fonts.cascadiaMono(ctx));
+            add.setTypeface(PanelKit.font(ctx));
             add.setGravity(Gravity.CENTER);
             add.setSingleLine(true);
             add.setPadding(PanelKit.dp(ctx, 12), 0, PanelKit.dp(ctx, 8), 0);
@@ -536,7 +536,7 @@ final class EmojiPanel extends FrameLayout {
             tag.setText("GIF");
             tag.setTextSize(7.5f);
             tag.setTextColor(Color.BLACK);
-            tag.setTypeface(Fonts.cascadiaMono(ctx));
+            tag.setTypeface(PanelKit.font(ctx));
             tag.setGravity(Gravity.CENTER);
             tag.setBackground(UiKit.rounded(ctx, Color.WHITE, Color.WHITE, 0f, 4));
             cell.addView(tag, new FrameLayout.LayoutParams(PanelKit.dp(ctx, 20), PanelKit.dp(ctx, 12),
@@ -606,7 +606,7 @@ final class EmojiPanel extends FrameLayout {
 
         LinearLayout box = new LinearLayout(ctx);
         box.setOrientation(LinearLayout.VERTICAL);
-        box.setBackground(UiKit.rounded(ctx, 0xFF101010, 0xFF333333, 1f, 14));
+        box.setBackground(UiKit.rounded(ctx, PanelKit.SHEET, PanelKit.pick(0xFF333333, PanelKit.LINE), 1f, 14));
         box.setPadding(PanelKit.dp(ctx, 12), PanelKit.dp(ctx, 10), PanelKit.dp(ctx, 12), PanelKit.dp(ctx, 12));
         box.setClickable(true);   // taps on the sheet itself do not reach the scrim
 
@@ -639,7 +639,7 @@ final class EmojiPanel extends FrameLayout {
             TextView msg = new TextView(ctx);
             msg.setTextSize(12);
             msg.setTextColor(0xFFE8E8E8);
-            msg.setTypeface(Fonts.cascadiaMono(ctx));
+            msg.setTypeface(PanelKit.font(ctx));
             msg.setLineSpacing(0, 1.25f);
             msg.setPadding(0, 0, 0, PanelKit.dp(ctx, 10));
             msg.setText(kind == 3
@@ -719,14 +719,14 @@ final class EmojiPanel extends FrameLayout {
         label.setText(name);
         label.setTextSize(13);
         label.setTextColor(PanelKit.FG);
-        label.setTypeface(Fonts.cascadiaMono(ctx));
+        label.setTypeface(PanelKit.font(ctx));
         label.setPadding(PanelKit.dp(ctx, 10), 0, 0, 0);
         row.addView(label, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         TextView n = new TextView(ctx);
         n.setText(String.valueOf(count));
         n.setTextSize(10);
         n.setTextColor(PanelKit.DIM);
-        n.setTypeface(Fonts.cascadiaMono(ctx));
+        n.setTypeface(PanelKit.font(ctx));
         row.addView(n);
         row.setOnClickListener(v -> pick.run());
         return row;

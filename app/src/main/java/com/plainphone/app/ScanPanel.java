@@ -83,7 +83,7 @@ final class ScanPanel extends LinearLayout {
         hint.setTextSize(12);
         hint.setGravity(Gravity.CENTER);
         hint.setTextColor(PanelKit.DIM);
-        hint.setTypeface(Fonts.cascadiaMono(ctx));
+        hint.setTypeface(PanelKit.font(ctx));
         drop.addView(hint);
         addView(drop, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
@@ -91,7 +91,7 @@ final class ScanPanel extends LinearLayout {
         result = new TextView(ctx);
         result.setTextSize(13);
         result.setTextColor(0xFFFFFFFF);
-        result.setTypeface(Fonts.cascadiaMono(ctx));
+        result.setTypeface(PanelKit.font(ctx));
         result.setPadding(PanelKit.dp(ctx, 12), PanelKit.dp(ctx, 10), PanelKit.dp(ctx, 12), PanelKit.dp(ctx, 10));
         result.setBackground(PanelKit.card(ctx));
         result.setMovementMethod(new android.text.method.ScrollingMovementMethod());
@@ -106,7 +106,7 @@ final class ScanPanel extends LinearLayout {
         newPreview();
         flip = new PanelKit.IconView(ctx, KeyIcons.SWAP);   // front / back camera, top right of the view
         flip.setIconScale(0.3f);
-        flip.setBackground(UiKit.rounded(ctx, 0xCC161616, 0xFF2B2B2B, 1f, 10));
+        flip.setBackground(UiKit.rounded(ctx, PanelKit.pick(0xCC161616, 0xCC1C2238), PanelKit.pick(0xFF2B2B2B, PanelKit.LINE), 1f, 10));
         flip.setOnClickListener(v -> flipCamera());
         FrameLayout.LayoutParams flipLp = new FrameLayout.LayoutParams(PanelKit.dp(ctx, 34), PanelKit.dp(ctx, 28),
                 Gravity.TOP | Gravity.END);
@@ -117,9 +117,9 @@ final class ScanPanel extends LinearLayout {
         zoomLabel = new TextView(ctx);   // "2.0x" while pinching
         zoomLabel.setTextSize(11);
         zoomLabel.setTextColor(0xFFFFFFFF);
-        zoomLabel.setTypeface(Fonts.cascadiaMono(ctx));
+        zoomLabel.setTypeface(PanelKit.font(ctx));
         zoomLabel.setPadding(PanelKit.dp(ctx, 8), PanelKit.dp(ctx, 4), PanelKit.dp(ctx, 8), PanelKit.dp(ctx, 4));
-        zoomLabel.setBackground(UiKit.rounded(ctx, 0xCC161616, 0xFF2B2B2B, 1f, 8));
+        zoomLabel.setBackground(UiKit.rounded(ctx, PanelKit.pick(0xCC161616, 0xCC1C2238), PanelKit.pick(0xFF2B2B2B, PanelKit.LINE), 1f, 8));
         zoomLabel.setAlpha(0f);
         FrameLayout.LayoutParams zLp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT,
                 ViewGroup.LayoutParams.WRAP_CONTENT, Gravity.TOP | Gravity.START);

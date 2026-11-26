@@ -27,7 +27,7 @@ final class PanelHost extends FrameLayout implements Panel.Host {
     PanelHost(Context ctx) {
         super(ctx);
         this.density = ctx.getResources().getDisplayMetrics().density;
-        setBackgroundColor(0xFF060606);
+        setBackgroundColor(Skin.pick(0xFF060606, 0));
     }
 
     void setListener(Listener l) { this.listener = l; }
