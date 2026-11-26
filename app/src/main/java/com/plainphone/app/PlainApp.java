@@ -27,7 +27,9 @@ public class PlainApp extends Application {
                 new int[]{android.R.attr.windowIsTranslucent, android.R.attr.windowIsFloating});
         boolean seeThrough = theme.getBoolean(0, false) || theme.getBoolean(1, false);
         theme.recycle();
-        if (!seeThrough) a.getWindow().setBackgroundDrawable(StageUi.wallpaper());
+        if (seeThrough) return;
+        a.getWindow().setBackgroundDrawable(StageUi.wallpaper());
+        StageUi.clearBars(a.getWindow());
     }
 
     @Override

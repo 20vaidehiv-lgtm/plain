@@ -245,6 +245,10 @@ public class MainActivity extends Activity implements SelectionHost, SearchEngin
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if (stage != null) {
+            stage.activityResult(requestCode, resultCode, data);
+            return;
+        }
         if (!homeUiBuilt) return;
         if (requestCode == REQUEST_NOTES_UNLOCK && resultCode == RESULT_OK) {
             filter(search.getText().toString());
@@ -431,18 +435,21 @@ public class MainActivity extends Activity implements SelectionHost, SearchEngin
     @Override
     protected void onStart() {
         super.onStart();
+        if (stage != null) stage.start();
         if (navPanel != null) navPanel.onStart();
     }
 
     @Override
     public void onLowMemory() {
         super.onLowMemory();
+        if (stage != null) stage.lowMemory();
         if (navPanel != null) navPanel.onLowMemory();
     }
 
     @Override
     protected void onStop() {
         super.onStop();
+        if (stage != null) stage.stop();
         if (navPanel != null) navPanel.onStop();
     }
 
@@ -3345,6 +3352,10 @@ public class MainActivity extends Activity implements SelectionHost, SearchEngin
     @Override
     public void onRequestPermissionsResult(int requestCode, String[] permissions, int[] grantResults) {
         super.onRequestPermissionsResult(requestCode, permissions, grantResults);
+        if (stage != null) {
+            stage.permissionResult(requestCode, grantResults);
+            return;
+        }
         if (requestCode == MapPanel.REQUEST_LOCATION) {
             boolean granted = grantResults.length > 0 && grantResults[0] == PackageManager.PERMISSION_GRANTED;
             if (navPanel != null) navPanel.onPermissionResult(requestCode, granted);

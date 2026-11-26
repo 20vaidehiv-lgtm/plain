@@ -45,6 +45,13 @@ final class StageIcon extends Drawable {
     static final String IMAGE = "R:3,4,18,16,2|C:9,10,1.6|P:M4 18l5-5 4 4 3-3 4 4";
     static final String CHIP = "R:7,7,10,10,1.5|P:M10 3v4M14 3v4M10 17v4M14 17v4M3 10h4M3 14h4M17 10h4M17 14h4";
 
+    static final String GRID = "R:4,4,6,6,1.5|R:14,4,6,6,1.5|R:4,14,6,6,1.5|R:14,14,6,6,1.5";
+    static final String POWER = "P:M12 3v9M6.5 7a8 8 0 1011 0";
+    static final String SEARCH = "C:11,11,7|P:M21 21l-4.3-4.3";
+    static final String CLOSE = "P:M6 6l12 12M18 6L6 18";
+    static final String CHEVRON_LEFT = "P:M15 6l-6 6 6 6";
+    static final String CHEVRON_RIGHT = "P:M9 6l6 6-6 6";
+
     private final List<Object[]> ops = new ArrayList<>();
     private final Paint paint = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final float strokeUnits;

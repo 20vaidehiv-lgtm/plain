@@ -1,85 +1,991 @@
 package com.plainphone.app;
 
+import android.content.ComponentName;
+import android.content.Context;
 import android.content.Intent;
+import android.content.ServiceConnection;
+import android.content.pm.PackageManager;
+import android.os.Handler;
+import android.os.IBinder;
+import android.os.Looper;
 import android.view.Gravity;
+import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.WindowManager;
+import android.view.inputmethod.InputMethodManager;
+import android.widget.FrameLayout;
+import android.widget.HorizontalScrollView;
+import android.widget.ImageView;
 import android.widget.LinearLayout;
 import android.widget.TextView;
 
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
 /**
- * The Stage home screen. It lives inside {@link MainActivity}, the launcher activity, so pressing
- * Home never stacks or rebuilds it.
+ * The Stage home screen: a menu bar, the rail of parked windows, a glance card, two window slots
+ * and the dock. It lives inside {@link MainActivity}, the launcher activity, so pressing Home never
+ * stacks or rebuilds it.
+ *
+ * <p>Views are updated in place. Nothing here rebuilds the screen from an insets or service
+ * callback.
  */
-final class StageHome {
+final class StageHome implements DevService.StateListener {
+
+    /** One open window: its content and its frame. */
+    private static final class Window {
+        final PanelContent content;
+        final StageWindowView frame;
+        boolean shown;
+
+        Window(PanelContent content, StageWindowView frame) {
+            this.content = content;
+            this.frame = frame;
+        }
+    }
+
+    private static final float[] SLOT_WEIGHTS = {1.35f, 1f};
 
     private final MainActivity activity;
+    private final StageModel model;
+    private final Map<String, Window> windows = new LinkedHashMap<>();
+    private final Handler handler = new Handler(Looper.getMainLooper());
+
+    private FrameLayout wallpaperLayer;
+    private String wallpaperArt;
+    private FrameLayout safe;
+    private LinearLayout hostPill;
+    private View hostDot;
+    private TextView hostName;
+    private FrameLayout screenOff;
+    private ImageView layoutIcon;
+    private FrameLayout railArea;
+    private HorizontalScrollView railScroll;
+    private LinearLayout rail;
+    private View arrowLeft;
+    private View arrowRight;
+    private StageGlance glance;
+    private LinearLayout tiles;
+    private final FrameLayout[] slots = new FrameLayout[StageModel.SLOTS];
+    private LinearLayout dock;
+    private StagePopups popups;
+
+    private boolean started;
+    private boolean resumed;
+    private boolean keyboardUp;
+
+    private DevService service;
+    private boolean bound;
+    private final ServiceConnection connection = new ServiceConnection() {
+        @Override public void onServiceConnected(ComponentName name, IBinder binder) {
+            service = ((DevService.LocalBinder) binder).service();
+            syncConnections();
+        }
+
+        @Override public void onServiceDisconnected(ComponentName name) {
+            service = null;
+        }
+    };
 
     StageHome(MainActivity activity) {
         this.activity = activity;
+        this.model = StageStore.load(activity);
     }
 
+    // ------------------------------------------------------------------ screen
+
     void create() {
-        LinearLayout root = new LinearLayout(activity);
-        root.setOrientation(LinearLayout.VERTICAL);
-        root.setGravity(Gravity.CENTER);
-        root.setFitsSystemWindows(true);
-        int pad = UiKit.dp(activity, 24);
-        root.setPadding(pad, pad, pad, pad);
+        android.view.Window window = activity.getWindow();
+        window.setSoftInputMode(WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE);
+        StageUi.clearBars(window);
+        window.getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                | View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION);
 
-        TextView title = text("Stage", 34);
-        title.setTypeface(StageUi.font(activity, 800));
-        root.addView(title);
-        TextView note = text("The workspace is not built yet.", 14);
-        note.setTextColor(Skin.cur().dim);
-        note.setPadding(0, UiKit.dp(activity, 6), 0, UiKit.dp(activity, 28));
-        root.addView(note);
+        FrameLayout root = new FrameLayout(activity);
+        wallpaperLayer = new FrameLayout(activity);
+        root.addView(wallpaperLayer, match());
 
-        root.addView(button("Settings", () ->
-                activity.startActivity(new Intent(activity, SettingsGateActivity.class))));
-        root.addView(button("Classic list", () -> {
-            HomeSwitch.requestClassic(true);
-            activity.recreate();
-        }));
+        safe = new FrameLayout(activity);
+        safe.setOnApplyWindowInsetsListener((v, insets) -> {
+            applyInsets(insets.getSystemWindowInsetLeft(), insets.getSystemWindowInsetTop(),
+                    insets.getSystemWindowInsetRight(), insets.getSystemWindowInsetBottom());
+            return insets.consumeSystemWindowInsets();
+        });
+        root.addView(safe, match());
+
+        LinearLayout column = new LinearLayout(activity);
+        column.setOrientation(LinearLayout.VERTICAL);
+        column.setPadding(dp(9), dp(4), dp(9), dp(6));
+        safe.addView(column, match());
+
+        column.addView(menuBar(), new LinearLayout.LayoutParams(StageViews.MATCH, dp(36)));
+        column.addView(rail(), spaced(new LinearLayout.LayoutParams(StageViews.MATCH, dp(56))));
+        glance = new StageGlance(activity, () -> open(StageKind.ART.id, -1));
+        column.addView(glance, spaced(new LinearLayout.LayoutParams(StageViews.MATCH, StageViews.WRAP)));
+
+        tiles = new LinearLayout(activity);
+        for (int i = 0; i < slots.length; i++) {
+            slots[i] = new FrameLayout(activity);
+            tiles.addView(slots[i]);
+        }
+        column.addView(tiles, spaced(new LinearLayout.LayoutParams(StageViews.MATCH, 0, 1f)));
+
+        dock = new LinearLayout(activity);
+        dock.setGravity(Gravity.CENTER_VERTICAL);
+        dock.setBackground(StageUi.glass(activity, 0x33FFFFFF, 0x4DFFFFFF, 26));
+        dock.setPadding(dp(4), 0, dp(4), 0);
+        column.addView(dock, spaced(new LinearLayout.LayoutParams(StageViews.MATCH, dp(70))));
+
+        popups = new StagePopups(safe);
         activity.setContentView(root);
     }
 
-    /** Home came to the front. */
-    void resume() {}
+    private View menuBar() {
+        LinearLayout bar = new LinearLayout(activity);
+        bar.setGravity(Gravity.CENTER_VERTICAL);
 
-    void pause() {}
+        hostPill = new LinearLayout(activity);
+        hostPill.setGravity(Gravity.CENTER_VERTICAL);
+        hostPill.setPadding(dp(12), 0, dp(10), 0);
+        hostPill.setBackground(StageViews.pressable(activity, StageViews.GLASS, StageViews.GLASS_EDGE, 17));
+        hostDot = StageViews.dot(activity, StageViews.OFFLINE, 8);
+        hostPill.addView(hostDot, new LinearLayout.LayoutParams(dp(8), dp(8)));
+        hostName = StageViews.line(activity, "", 15, 0xFFFFFFFF, 700);
+        hostName.setMaxWidth(dp(150));
+        LinearLayout.LayoutParams name = new LinearLayout.LayoutParams(StageViews.WRAP, StageViews.WRAP);
+        name.leftMargin = name.rightMargin = dp(7);
+        hostPill.addView(hostName, name);
+        hostPill.addView(StageViews.icon(activity, StageIcon.CHEVRON_DOWN, 0xFFFFFFFF, 2.4f, 13),
+                new LinearLayout.LayoutParams(dp(13), dp(13)));
+        hostPill.setOnClickListener(v -> showComputers());
+        hostPill.setOnLongClickListener(v -> {
+            settings();
+            return true;
+        });
+        bar.addView(hostPill, new LinearLayout.LayoutParams(StageViews.WRAP, dp(34)));
+        bar.addView(new View(activity), new LinearLayout.LayoutParams(0, 1, 1f));
+
+        screenOff = StageViews.roundButton(activity, StageIcon.POWER, "Turn the screen off",
+                () -> ScreenLock.lock(activity));
+        bar.addView(screenOff, barButton());
+        bar.addView(StageViews.roundButton(activity, StageIcon.SEARCH, "Search", this::classic), barButton());
+        FrameLayout layout = StageViews.roundButton(activity, StageIcon.LAYOUT_STACK, "Change layout", () -> {
+            model.cycleLayout();
+            render();
+        });
+        layoutIcon = (ImageView) layout.getChildAt(0);
+        bar.addView(layout, barButton());
+        return bar;
+    }
+
+    private LinearLayout.LayoutParams barButton() {
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(dp(34), dp(34));
+        p.leftMargin = dp(7);
+        return p;
+    }
+
+    private View rail() {
+        railArea = new FrameLayout(activity);
+        rail = new LinearLayout(activity);
+        railScroll = new HorizontalScrollView(activity) {
+            @Override public boolean onTouchEvent(MotionEvent ev) {
+                int action = ev.getActionMasked();
+                showArrows(action != MotionEvent.ACTION_UP && action != MotionEvent.ACTION_CANCEL);
+                return super.onTouchEvent(ev);
+            }
+        };
+        railScroll.setHorizontalScrollBarEnabled(false);
+        railScroll.setOverScrollMode(View.OVER_SCROLL_NEVER);
+        railScroll.setFillViewport(true);
+        railScroll.setHorizontalFadingEdgeEnabled(true);
+        railScroll.setFadingEdgeLength(dp(34));
+        railScroll.addView(rail, new ViewGroup.LayoutParams(StageViews.WRAP, StageViews.MATCH));
+        railScroll.setOnScrollChangeListener((v, x, y, oldX, oldY) -> {
+            showArrows(false);
+            updateArrows();
+        });
+        railScroll.addOnLayoutChangeListener((v, l, t, r, b, ol, ot, or, ob) -> v.post(this::updateArrows));
+        railArea.addView(railScroll, match());
+        arrowLeft = arrow(StageIcon.CHEVRON_LEFT, -1, Gravity.START);
+        arrowRight = arrow(StageIcon.CHEVRON_RIGHT, 1, Gravity.END);
+        return railArea;
+    }
+
+    private View arrow(String icon, int direction, int side) {
+        FrameLayout a = StageViews.iconButton(activity, icon, 0xFFFFFFFF, 13,
+                direction < 0 ? "Earlier windows" : "More windows",
+                () -> {
+                    showArrows(false);
+                    railScroll.smoothScrollBy(direction * railScroll.getWidth() * 2 / 3, 0);
+                });
+        a.setBackground(StageViews.pressable(activity, 0xD1141A30, 0x4DFFFFFF, 12));
+        a.setAlpha(0.28f);
+        a.setVisibility(View.GONE);
+        railArea.addView(a, new FrameLayout.LayoutParams(dp(24), dp(32), side | Gravity.CENTER_VERTICAL));
+        return a;
+    }
+
+    private final Runnable fadeArrows = () -> {
+        arrowLeft.animate().alpha(0.28f).setDuration(450).start();
+        arrowRight.animate().alpha(0.28f).setDuration(450).start();
+    };
+
+    /** Bring the arrows up while the rail is in use; they fade back shortly after. */
+    private void showArrows(boolean held) {
+        handler.removeCallbacks(fadeArrows);
+        arrowLeft.animate().alpha(1f).setDuration(120).start();
+        arrowRight.animate().alpha(1f).setDuration(120).start();
+        if (!held) handler.postDelayed(fadeArrows, 900);
+    }
+
+    private void updateArrows() {
+        setShown(arrowLeft, railScroll.canScrollHorizontally(-1));
+        setShown(arrowRight, railScroll.canScrollHorizontally(1));
+    }
+
+    private static void setShown(View v, boolean shown) {
+        int wanted = shown ? View.VISIBLE : View.GONE;
+        if (v.getVisibility() != wanted) v.setVisibility(wanted);
+    }
+
+    private void applyInsets(int left, int top, int right, int bottom) {
+        if (safe.getPaddingLeft() != left || safe.getPaddingTop() != top
+                || safe.getPaddingRight() != right || safe.getPaddingBottom() != bottom) {
+            safe.setPadding(left, top, right, bottom);
+        }
+        boolean up = bottom > activity.getResources().getDisplayMetrics().heightPixels / 5;
+        if (up != keyboardUp) {
+            keyboardUp = up;
+            arrangeSlots();
+        }
+    }
+
+    // ------------------------------------------------------------------ lifecycle
+
+    void start() {
+        if (started) return;
+        started = true;
+        DevService.addStateListener(this);
+    }
+
+    /** Home came to the front. */
+    void resume() {
+        resumed = true;
+        Tips.maybeAutoAdvance(activity);
+        for (Window w : windows.values()) if (w.shown) w.content.onShow();
+        render();   // shows any window not on screen yet
+        connectShown();
+        syncConnections();
+        scheduleRotation();
+    }
+
+    void pause() {
+        resumed = false;
+        handler.removeCallbacksAndMessages(null);
+        for (Window w : windows.values()) if (w.content instanceof StageMapContent) w.content.onHide();
+        save();
+    }
+
+    void stop() {
+        if (!started) return;
+        started = false;
+        DevService.removeStateListener(this);
+        if (service != null) service.clearActivities(activity);
+        for (Window w : windows.values()) w.content.onLeave();
+        unbind();
+        save();
+    }
+
+    void destroy() {
+        stop();
+        handler.removeCallbacksAndMessages(null);
+        for (Window w : windows.values()) {
+            // Closing a shell or a mirror ends its session, which leaving the screen must not do.
+            if (!w.content.needsConnection()) w.content.onClose();
+        }
+        windows.clear();
+    }
 
     /** Home was pressed while already on screen: return to the base view. */
     void homePressed() {
+        popups.dismiss();
         Sheet.dismissTop(activity);
+        hideKeyboard();
     }
 
     /** Back closes whatever is on top; the home screen itself is the floor. */
     void back() {
+        if (popups.dismiss()) return;
         Sheet.dismissTop(activity);
     }
 
-    void destroy() {}
+    void activityResult(int request, int result, Intent data) {
+        SectionImports.onResult(activity, request, result, data, () -> {
+            for (Window w : windows.values()) if (w.shown) w.content.onShow();
+        });
+    }
 
-    private TextView text(String s, float sp) {
-        TextView t = new TextView(activity);
-        t.setText(s);
-        t.setTextSize(sp);
-        t.setTextColor(Skin.cur().ink);
-        t.setTypeface(Fonts.current(activity));
-        t.setGravity(Gravity.CENTER);
+    void permissionResult(int request, int[] results) {
+        boolean granted = results.length > 0 && results[0] == PackageManager.PERMISSION_GRANTED;
+        for (Window w : windows.values()) {
+            if (request == RecorderPanel.REQ_MIC && w.content instanceof RecorderPanel) {
+                ((RecorderPanel) w.content).onMicResult(granted);
+            } else if (request == MapPanel.REQUEST_LOCATION && w.content instanceof StageMapContent) {
+                ((StageMapContent) w.content).onPermissionResult(request, granted);
+            }
+        }
+    }
+
+    void lowMemory() {
+        for (Window w : windows.values()) {
+            if (w.content instanceof StageMapContent) ((StageMapContent) w.content).onLowMemory();
+        }
+    }
+
+    private void scheduleRotation() {
+        handler.removeCallbacksAndMessages(null);
+        int tipMinutes = Config.getTipRotateMinutes(activity);
+        if (tipMinutes > 0) {
+            handler.postDelayed(new Runnable() {
+                @Override public void run() {
+                    Tips.advance(activity);
+                    refreshGlance();
+                    handler.postDelayed(this, tipMinutes * 60_000L);
+                }
+            }, tipMinutes * 60_000L);
+        }
+        int artMinutes = Config.getArtSlideshowMinutes(activity);
+        if (artMinutes > 0 && ArtGallery.selectedIds(activity).size() >= 2
+                && !StageStore.ART_OFF.equals(StageStore.artPlace(activity))) {
+            handler.postDelayed(new Runnable() {
+                @Override public void run() {
+                    ArtGallery.advance(activity);
+                    refreshGlance();
+                    refreshWallpaper();
+                    handler.postDelayed(this, artMinutes * 60_000L);
+                }
+            }, artMinutes * 60_000L);
+        }
+    }
+
+    // ------------------------------------------------------------------ windows
+
+    /** Show a window of {@code kind}, in slot {@code slot} or wherever there is room. */
+    private void open(String kind, int slot) {
+        StageKind info = StageKind.of(kind);
+        if (info == null) return;
+        if (model.windows().contains(kind)) {
+            model.open(kind, slot);
+            render();
+            connectShown();
+            return;
+        }
+        if (info.needsHost()) {
+            chooseComputer("Open " + info.label + " on", host -> openOn(kind, host, slot));
+        } else if (info.accountKind() != null) {
+            chooseAccount(info, account -> {
+                model.extras.put(kind, account);
+                model.open(kind, slot);
+                render();
+            });
+        } else {
+            model.open(kind, slot);
+            render();
+        }
+    }
+
+    private void openOn(String kind, String hostId, int slot) {
+        boolean move = model.windows().contains(kind) && !hostId.equals(model.hosts.get(kind));
+        if (move) {
+            // A shell keeps running on the computer it was on.
+            Window old = windows.remove(kind);
+            if (old != null) {
+                old.content.onLeave();
+                detach(old.frame);
+            }
+            model.extras.remove(kind);
+        }
+        model.hosts.put(kind, hostId);
+        StageStore.setLastHost(activity, hostId);
+        model.open(kind, slot);
+        render();
+        connectShown();
+        syncConnections();
+    }
+
+    private void minimize(String kind) {
+        hideKeyboard();
+        model.minimize(kind);
+        render();
+    }
+
+    private void close(String kind) {
+        Window w = windows.get(kind);
+        Runnable remove = () -> {
+            Window gone = windows.remove(kind);
+            if (gone != null) {
+                gone.content.onClose();
+                detach(gone.frame);
+            }
+            model.close(kind);
+            render();
+            syncConnections();
+        };
+        if (w == null || w.content.confirmClose()) remove.run();
+        else VaultUi.confirm(activity, "Close " + StageKind.of(kind).label + "?",
+                "It has unsaved changes.", "Close", remove::run, "Keep", null);
+    }
+
+    /** The window for {@code kind}, built on first use; null when it can no longer exist. */
+    private Window window(String kind) {
+        Window existing = windows.get(kind);
+        if (existing != null) return existing;
+        StageKind info = StageKind.of(kind);
+        if (info == null) return null;
+        String hostId = model.hosts.get(kind);
+        if (info.needsHost() && (hostId == null || DevHost.find(activity, hostId) == null)) return null;
+        String extra = model.extras.containsKey(kind) ? model.extras.get(kind) : "";
+        PanelContent content;
+        if (info == StageKind.MAP) {
+            content = new StageMapContent();
+        } else if (info == StageKind.STATS) {
+            content = new StageStatsContent();
+        } else if (info == StageKind.ART) {
+            content = new StageArtContent(() -> {
+                refreshGlance();
+                refreshWallpaper();
+            });
+        } else {
+            content = PanelKind.byId(kind).factory.create(activity, hostId, extra);
+        }
+
+        View body = content.onCreate(activity);
+        StageWindowView frame = new StageWindowView(activity, info, content, body, new StageWindowView.Listener() {
+            @Override public void onFocusWindow() { focus(kind); }
+            @Override public void onMinimize() { minimize(kind); }
+            @Override public void onTitleHeld() { showWindowMenu(kind); }
+            @Override public void onHostChip() {
+                chooseComputer("Move " + info.label + " to", host -> openOn(kind, host, -1));
+            }
+        });
+        Window w = new Window(content, frame);
+        windows.put(kind, w);
+        content.setTitleListener(() -> frame.post(() -> refreshTitle(kind)));
+        refreshTitle(kind);
+        return w;
+    }
+
+    private void refreshTitle(String kind) {
+        Window w = windows.get(kind);
+        if (w == null) return;
+        String hostId = model.hosts.get(kind);
+        DevHost host = hostId == null ? null : DevHost.find(activity, hostId);
+        w.frame.setTitle(w.content.title(), host == null ? null : host.label);
+        w.frame.setHost(host == null ? null : host.label, host != null && DevService.isConnected(hostId));
+    }
+
+    private void focus(String kind) {
+        if (kind.equals(model.focus)) return;
+        model.focus(kind);
+        for (Map.Entry<String, Window> e : windows.entrySet()) {
+            e.getValue().frame.setFocusedWindow(e.getKey().equals(model.focus));
+        }
+        Window w = windows.get(kind);
+        if (w != null) w.content.onFocus();
+        refreshPill();
+    }
+
+    // ------------------------------------------------------------------ drawing
+
+    /** Bring every part of the screen in line with the model. */
+    private void render() {
+        for (String kind : model.windows()) {
+            StageKind info = StageKind.of(kind);
+            boolean gone = info == null || (info.needsHost()
+                    && (model.hosts.get(kind) == null || DevHost.find(activity, model.hosts.get(kind)) == null));
+            if (gone) model.close(kind);   // its computer was unpaired
+        }
+        List<Integer> visible = model.visibleSlots();
+        List<String> onStage = new ArrayList<>();
+        for (int i : visible) if (model.slots[i] != null) onStage.add(model.slots[i]);
+
+        // Take hidden windows off first, so a window can move between slots.
+        for (Map.Entry<String, Window> e : windows.entrySet()) {
+            Window w = e.getValue();
+            if (!onStage.contains(e.getKey()) && w.shown) {
+                w.shown = false;
+                w.content.onHide();
+                detach(w.frame);
+            }
+        }
+        for (int i = 0; i < slots.length; i++) {
+            String kind = model.slots[i];
+            if (kind == null || !visible.contains(i)) {
+                slots[i].removeAllViews();
+                if (visible.contains(i)) slots[i].addView(emptySlot(i), match());
+                continue;
+            }
+            Window w = window(kind);
+            if (w == null) continue;
+            if (w.frame.getParent() != slots[i]) {
+                detach(w.frame);
+                slots[i].removeAllViews();
+                slots[i].addView(w.frame, match());
+            }
+            w.frame.setFocusedWindow(kind.equals(model.focus));
+            if (!w.shown) {
+                w.shown = true;
+                if (resumed) w.content.onShow();
+                if (w.content.needsConnection()) {
+                    String host = w.content.hostId();
+                    if (service != null && DevService.isConnected(host)) w.content.onConnection(service.connection(host));
+                }
+            }
+        }
+        arrangeSlots();
+        renderRail();
+        renderDock();
+        refreshPill();
+        setShown(screenOff, ScreenLock.available(activity));
+        layoutIcon.setImageDrawable(new StageIcon(model.layout == StageModel.STACKED ? StageIcon.LAYOUT_STACK
+                : model.layout == StageModel.SIDE_BY_SIDE ? StageIcon.LAYOUT : StageIcon.LAYOUT_SINGLE,
+                0xFFFFFFFF, 2.1f));
+        refreshGlance();
+        refreshWallpaper();
+        if (started) bindIfNeeded();
+        save();
+    }
+
+    /** Size the slots for the layout, and clear the way while the keyboard is up. */
+    private void arrangeSlots() {
+        boolean row = model.layout == StageModel.SIDE_BY_SIDE;
+        tiles.setOrientation(row ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
+        List<Integer> visible = new ArrayList<>(model.visibleSlots());
+        if (keyboardUp && !row && model.focus != null && model.slotOf(model.focus) >= 0) {
+            visible.clear();
+            visible.add(model.slotOf(model.focus));
+        }
+        for (int i = 0; i < slots.length; i++) {
+            float weight = row ? 1f : SLOT_WEIGHTS[i];
+            LinearLayout.LayoutParams p = row
+                    ? new LinearLayout.LayoutParams(0, StageViews.MATCH, weight)
+                    : new LinearLayout.LayoutParams(StageViews.MATCH, 0, weight);
+            if (i > 0 && visible.size() > 1) {
+                if (row) p.leftMargin = dp(8);
+                else p.topMargin = dp(8);
+            }
+            slots[i].setLayoutParams(p);
+            setShown(slots[i], visible.contains(i));
+        }
+        setShown(railArea, !keyboardUp);
+        setShown(dock, !keyboardUp);
+        if (keyboardUp) setShown(glance, false);
+        else refreshGlance();
+    }
+
+    private void refreshGlance() {
+        if (keyboardUp) setShown(glance, false);
+        else glance.refresh();
+    }
+
+    private View emptySlot(int slot) {
+        LinearLayout box = new LinearLayout(activity);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setGravity(Gravity.CENTER);
+        box.setPadding(dp(12), dp(10), dp(12), dp(10));
+        android.graphics.drawable.GradientDrawable dashed = new android.graphics.drawable.GradientDrawable();
+        dashed.setColor(0x12FFFFFF);
+        dashed.setCornerRadius(dp(16));
+        dashed.setStroke(dp(1.5f), 0x59FFFFFF, dp(6), dp(4));
+        box.setBackground(dashed);
+        box.setOnClickListener(v -> showAddMenu(slot));
+
+        TextView title = StageViews.text(activity, "Empty window", 16, 0xFFFFFFFF, 700);
+        title.setGravity(Gravity.CENTER);
+        box.addView(title);
+        TextView hint = StageViews.text(activity, "Pick what goes here", 12.5f, 0xA6FFFFFF, 500);
+        hint.setGravity(Gravity.CENTER);
+        hint.setPadding(0, dp(5), 0, dp(12));
+        box.addView(hint);
+
+        List<String> offers = new ArrayList<>(model.rail);
+        for (StageKind k : new StageKind[]{StageKind.SHELL, StageKind.PERF, StageKind.NOTES, StageKind.TODO}) {
+            if (!model.windows().contains(k.id)) offers.add(k.id);
+        }
+        FlowLayout chips = new FlowLayout(activity, dp(7), dp(7));
+        for (String id : offers.subList(0, Math.min(6, offers.size()))) {
+            StageKind k = StageKind.of(id);
+            if (k == null) continue;
+            TextView chip = StageViews.text(activity, k.label, 12.5f, 0xFFFFFFFF, 700);
+            chip.setGravity(Gravity.CENTER);
+            chip.setPadding(dp(13), dp(8), dp(13), dp(8));
+            chip.setBackground(StageViews.pressable(activity, 0x29FFFFFF, 0x40FFFFFF, 16));
+            chip.setOnClickListener(v -> open(id, slot));
+            chips.addView(chip);
+        }
+        box.addView(chips, new LinearLayout.LayoutParams(StageViews.WRAP, StageViews.WRAP));
+        return box;
+    }
+
+    private void renderRail() {
+        rail.removeAllViews();
+        List<String> parked = model.railItems();
+        for (String id : parked) {
+            StageKind k = StageKind.of(id);
+            if (k != null) rail.addView(thumb(k), thumbParams(72));
+        }
+        if (parked.isEmpty()) {
+            TextView none = StageViews.text(activity, "Nothing in the rail yet  +", 12, 0xCCFFFFFF, 700);
+            none.setGravity(Gravity.CENTER);
+            none.setBackground(addTile());
+            none.setOnClickListener(v -> showAddMenu(-1));
+            rail.addView(none, new LinearLayout.LayoutParams(0, StageViews.MATCH, 1f));
+        } else {
+            FrameLayout add = StageViews.iconButton(activity, StageIcon.PLUS, 0xFFFFFFFF, 17, "Add a window",
+                    () -> showAddMenu(-1));
+            add.setBackground(addTile());
+            rail.addView(add, thumbParams(52));
+        }
+    }
+
+    private android.graphics.drawable.Drawable addTile() {
+        android.graphics.drawable.GradientDrawable g = new android.graphics.drawable.GradientDrawable();
+        g.setColor(0x1AFFFFFF);
+        g.setCornerRadius(dp(12));
+        g.setStroke(dp(1), 0x47FFFFFF, dp(5), dp(3));
+        return g;
+    }
+
+    private LinearLayout.LayoutParams thumbParams(int widthDp) {
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(dp(widthDp), StageViews.MATCH);
+        p.rightMargin = dp(8);
+        return p;
+    }
+
+    private View thumb(StageKind kind) {
+        FrameLayout t = new FrameLayout(activity);
+        t.setBackground(StageViews.pressable(activity, 0x29FFFFFF, 0x47FFFFFF, 12));
+        t.setClipToOutline(true);
+        View picture = new View(activity);
+        picture.setBackground(new StageThumb(activity, kind));
+        FrameLayout.LayoutParams pp = new FrameLayout.LayoutParams(StageViews.MATCH, StageViews.MATCH);
+        pp.setMargins(dp(5), dp(5), dp(5), dp(17));
+        t.addView(picture, pp);
+        TextView label = StageViews.line(activity, kind.label, 10.5f, 0xFFFFFFFF, 700);
+        label.setGravity(Gravity.CENTER);
+        label.setBackgroundColor(0x4D000000);
+        label.setPadding(dp(3), dp(2), dp(3), dp(2));
+        t.addView(label, new FrameLayout.LayoutParams(StageViews.MATCH, StageViews.WRAP, Gravity.BOTTOM));
+        t.setContentDescription(kind.label + " window");
+        t.setOnClickListener(v -> open(kind.id, -1));
+        t.setOnLongClickListener(v -> {
+            showWindowMenu(kind.id);
+            return true;
+        });
         return t;
     }
 
-    private View button(String label, Runnable action) {
-        TextView b = text(label, 16);
-        b.setPadding(0, UiKit.dp(activity, 14), 0, UiKit.dp(activity, 14));
-        b.setBackground(StageUi.glass(activity, Skin.cur().card, Skin.cur().outline, UiKit.R_MD));
-        b.setOnClickListener(v -> action.run());
-        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        p.topMargin = UiKit.dp(activity, 10);
-        b.setLayoutParams(p);
-        return b;
+    private void renderDock() {
+        dock.removeAllViews();
+        List<String> entries = StageStore.dock(activity);
+        entries.add(StageStore.DOCK_APPS);
+        for (String id : entries) {
+            FrameLayout tile;
+            StageKind kind = StageKind.of(id);
+            if (kind != null) {
+                tile = StageViews.tile(activity, kind.top, kind.bottom, kind.icon, 46);
+                tile.setContentDescription(kind.label);
+                tile.setOnClickListener(v -> open(id, -1));
+                tile.setOnLongClickListener(v -> {
+                    if (!model.windows().contains(id)) return false;
+                    showWindowMenu(id);
+                    return true;
+                });
+            } else if (StageStore.DOCK_SYNC.equals(id)) {
+                tile = StageViews.tile(activity, 0xFFFFD25A, 0xFFF0A100, StageIcon.SYNC, 46);
+                tile.setContentDescription("Sync folders");
+                tile.setOnClickListener(v -> sync());
+            } else {
+                tile = StageViews.tile(activity, 0x66FFFFFF, 0x2EFFFFFF, StageIcon.GRID, 46);
+                tile.setContentDescription("Apps");
+                tile.setOnClickListener(v -> classic());
+            }
+            FrameLayout cell = new FrameLayout(activity);
+            cell.addView(tile, new FrameLayout.LayoutParams(dp(46), dp(46), Gravity.CENTER));
+            if (model.windows().contains(id)) {
+                View running = StageViews.dot(activity, 0xFFFFFFFF, 4);
+                FrameLayout.LayoutParams at = new FrameLayout.LayoutParams(dp(4), dp(4),
+                        Gravity.BOTTOM | Gravity.CENTER_HORIZONTAL);
+                at.bottomMargin = dp(4);
+                cell.addView(running, at);
+            }
+            dock.addView(cell, new LinearLayout.LayoutParams(0, StageViews.MATCH, 1f));
+        }
+    }
+
+    /** The computer the menu bar names: the focused window's, else the last one used. */
+    private DevHost currentHost() {
+        DevHost host = null;
+        if (model.focus != null && model.hosts.get(model.focus) != null) {
+            host = DevHost.find(activity, model.hosts.get(model.focus));
+        }
+        if (host == null && StageStore.lastHost(activity) != null) {
+            host = DevHost.find(activity, StageStore.lastHost(activity));
+        }
+        if (host == null) {
+            List<DevHost> all = DevHost.all(activity);
+            if (!all.isEmpty()) host = all.get(0);
+        }
+        return host;
+    }
+
+    private void refreshPill() {
+        DevHost host = currentHost();
+        StageViews.setTextIfChanged(hostName, host == null ? "No computer" : host.label);
+        StageViews.setDotColour(hostDot,
+                host != null && DevService.isConnected(host.id) ? StageViews.LIVE : StageViews.OFFLINE);
+    }
+
+    private void refreshWallpaper() {
+        String id = StageStore.ART_WALLPAPER.equals(StageStore.artPlace(activity))
+                ? ArtGallery.currentId(activity) : null;
+        if (java.util.Objects.equals(id, wallpaperArt)) return;
+        wallpaperArt = id;
+        wallpaperLayer.removeAllViews();
+        View art = id == null ? null : ArtKit.viewFor(activity, id);
+        if (art == null) return;
+        wallpaperLayer.addView(art, match());
+        View shade = new View(activity);
+        shade.setBackgroundColor(0x730E1630);
+        wallpaperLayer.addView(shade, match());
+    }
+
+    // ------------------------------------------------------------------ menus
+
+    private void showComputers() {
+        hideKeyboard();
+        List<DevHost> hosts = DevHost.all(activity);
+        DevHost current = currentHost();
+        int[] at = new int[2];
+        int[] origin = new int[2];
+        hostPill.getLocationInWindow(at);
+        safe.getLocationInWindow(origin);
+        StagePopups.Card card = popups.drop(hosts.isEmpty() ? "No computer paired yet"
+                : "Computers · tap one to open a shell on it", at[1] - origin[1] - safe.getPaddingTop() + dp(42));
+        for (int i = 0; i < hosts.size(); i++) {
+            DevHost h = hosts.get(i);
+            boolean live = DevService.isConnected(h.id);
+            String detail = h.address() + (current != null && current.id.equals(h.id) ? " · current" : "");
+            card.computer(h.label, detail, live ? "connected" : null, live, StageViews.hostColours(i),
+                    () -> openOn(StageKind.SHELL.id, h.id, -1));
+        }
+        card.divider();
+        card.action(StageIcon.PLUS, "Pair a computer", null, false,
+                () -> activity.startActivity(new Intent(activity, DevPairActivity.class)));
+        if (!hosts.isEmpty()) card.action(StageIcon.SYNC, "Sync folders", null, false, this::sync);
+        card.action(StageIcon.LAYOUT, "Plain settings", null, false, this::settings);
+    }
+
+    private interface Chosen {
+        void on(String id);
+    }
+
+    /** Ask which computer, unless there is only one. */
+    private void chooseComputer(String heading, Chosen then) {
+        hideKeyboard();
+        List<DevHost> hosts = DevHost.all(activity);
+        if (hosts.size() == 1) {
+            then.on(hosts.get(0).id);
+            return;
+        }
+        StagePopups.Card card = popups.bottom(heading, null);
+        for (int i = 0; i < hosts.size(); i++) {
+            DevHost h = hosts.get(i);
+            boolean live = DevService.isConnected(h.id);
+            card.computer(h.label, h.address(), live ? "connected" : null, live, StageViews.hostColours(i),
+                    () -> then.on(h.id));
+        }
+        card.action(StageIcon.PLUS, "Pair a computer",
+                hosts.isEmpty() ? "Needed for shell, screen and processes" : null, false,
+                () -> activity.startActivity(new Intent(activity, DevPairActivity.class)));
+    }
+
+    private void chooseAccount(StageKind kind, Chosen then) {
+        List<DevAccount> accounts = DevAccount.ofKind(activity, kind.accountKind());
+        if (accounts.isEmpty()) {
+            activity.startActivity(new Intent(activity, DevAccountsActivity.class));
+            return;
+        }
+        if (accounts.size() == 1) {
+            then.on(accounts.get(0).id);
+            return;
+        }
+        StagePopups.Card card = popups.bottom("Open " + kind.label + " with", null);
+        for (DevAccount a : accounts) card.action(kind.icon, a.label, null, false, () -> then.on(a.id));
+    }
+
+    private void showAddMenu(int slot) {
+        hideKeyboard();
+        StagePopups.Card card = popups.bottom("Open a window", null);
+        for (StageKind k : StageKind.values()) {
+            int at = model.slotOf(k.id);
+            if (at >= 0 && model.visibleSlots().contains(at)) continue;
+            card.window(k, model.rail.contains(k.id) ? "In the rail" : null, () -> open(k.id, slot));
+        }
+    }
+
+    private void showWindowMenu(String kind) {
+        hideKeyboard();
+        StageKind info = StageKind.of(kind);
+        StagePopups.Card card = popups.bottom(info.label, null);
+        int at = model.slotOf(kind);
+        if (at >= 0 && model.visibleSlots().contains(at)) {
+            card.action(StageIcon.MINUS, "Minimise", "Keeps running in the rail", false, () -> minimize(kind));
+            if (model.layout != StageModel.SINGLE) {
+                card.action(StageIcon.SYNC, "Swap places", null, false, () -> swap(kind));
+            }
+        } else {
+            card.action(info.icon, "Show", null, false, () -> open(kind, -1));
+        }
+        if (info.needsHost() && DevHost.all(activity).size() > 1) {
+            card.action(StageIcon.SERVER, "Move to another computer", null, false,
+                    () -> chooseComputer("Move " + info.label + " to", host -> openOn(kind, host, -1)));
+        }
+        card.action(StageIcon.CLOSE, "Close window",
+                info == StageKind.SHELL ? "Ends the shell session" : null, true, () -> close(kind));
+    }
+
+    /** Exchange the two slots. */
+    private void swap(String kind) {
+        hideKeyboard();
+        String first = model.slots[0];
+        model.slots[0] = model.slots[1];
+        model.slots[1] = first;
+        model.focus(kind);
+        for (FrameLayout slot : slots) slot.removeAllViews();
+        render();
+    }
+
+    // ------------------------------------------------------------------ leaving
+
+    private void settings() {
+        activity.startActivity(new Intent(activity, SettingsGateActivity.class));
+    }
+
+    private void sync() {
+        chooseComputer("Sync folders with", host -> activity.startActivity(
+                new Intent(activity, DevSyncActivity.class).putExtra(DevHostActivity.EXTRA_HOST_ID, host)));
+    }
+
+    /** Step out to the Minimal home list; pressing Home comes back. */
+    private void classic() {
+        HomeSwitch.requestClassic(true);
+        activity.recreate();
+    }
+
+    private void hideKeyboard() {
+        View focused = activity.getCurrentFocus();
+        if (focused == null) return;
+        InputMethodManager ime = (InputMethodManager) activity.getSystemService(Context.INPUT_METHOD_SERVICE);
+        if (ime != null) ime.hideSoftInputFromWindow(focused.getWindowToken(), 0);
+    }
+
+    // ------------------------------------------------------------------ computers
+
+    @Override
+    public void onDevState() {
+        activity.runOnUiThread(this::syncConnections);
+    }
+
+    private void bindIfNeeded() {
+        if (bound) return;
+        for (String kind : model.windows()) {
+            if (model.hosts.get(kind) != null) {
+                bound = activity.bindService(new Intent(activity, DevService.class), connection,
+                        Context.BIND_AUTO_CREATE);
+                return;
+            }
+        }
+    }
+
+    private void unbind() {
+        if (!bound) return;
+        bound = false;
+        service = null;
+        activity.unbindService(connection);
+    }
+
+    /** Connect to the computers of the windows on stage. Parked windows connect when shown. */
+    private void connectShown() {
+        if (!resumed || Lock.DEV.gateActive(activity)) return;
+        List<String> done = new ArrayList<>();
+        for (Window w : windows.values()) {
+            String host = w.shown ? w.content.hostId() : null;
+            if (host != null && !done.contains(host)) {
+                done.add(host);
+                DevService.connect(activity, host);
+            }
+        }
+    }
+
+    private void syncConnections() {
+        if (!started) return;
+        for (Map.Entry<String, Window> e : windows.entrySet()) {
+            PanelContent content = e.getValue().content;
+            if (content.needsConnection()) {
+                String host = content.hostId();
+                content.onConnection(service != null && DevService.isConnected(host)
+                        ? service.connection(host) : null);
+            }
+            refreshTitle(e.getKey());
+        }
+        refreshPill();
+        reportActivity();
+    }
+
+    /** Tell the dev notification which live windows are open, so a tap on it comes back here. */
+    private void reportActivity() {
+        if (service == null) return;
+        List<String[]> items = new ArrayList<>();
+        for (Window w : windows.values()) {
+            String kind = w.content.kind();
+            String host = w.content.hostId();
+            if (host == null || !DevService.isConnected(host)) continue;
+            if (kind.equals("screen") || kind.equals("perf") || kind.equals("shell")) {
+                items.add(new String[]{host, kind});
+            }
+        }
+        service.setActivities(activity, new Intent(activity, MainActivity.class)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_REORDER_TO_FRONT), items);
+    }
+
+    // ------------------------------------------------------------------ helpers
+
+    private void save() {
+        for (Map.Entry<String, Window> e : windows.entrySet()) {
+            String extra = e.getValue().content.saveExtra();
+            if (extra != null && !extra.isEmpty()) model.extras.put(e.getKey(), extra);
+        }
+        StageStore.save(activity, model);
+    }
+
+    private static void detach(View v) {
+        if (v.getParent() != null) ((ViewGroup) v.getParent()).removeView(v);
+    }
+
+    private static FrameLayout.LayoutParams match() {
+        return new FrameLayout.LayoutParams(StageViews.MATCH, StageViews.MATCH);
+    }
+
+    private LinearLayout.LayoutParams spaced(LinearLayout.LayoutParams p) {
+        p.topMargin = dp(8);
+        return p;
+    }
+
+    private int dp(float v) {
+        return StageViews.dp(activity, v);
     }
 }

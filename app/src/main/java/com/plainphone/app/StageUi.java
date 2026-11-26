@@ -56,6 +56,13 @@ final class StageUi {
         return g;
     }
 
+    /** Let the window background show through the status and navigation bars. */
+    static void clearBars(android.view.Window window) {
+        window.addFlags(android.view.WindowManager.LayoutParams.FLAG_DRAWS_SYSTEM_BAR_BACKGROUNDS);
+        window.setStatusBarColor(android.graphics.Color.TRANSPARENT);
+        window.setNavigationBarColor(android.graphics.Color.TRANSPARENT);
+    }
+
     static Drawable wallpaper() {
         return new Wallpaper();
     }
