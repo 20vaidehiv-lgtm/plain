@@ -23,7 +23,7 @@ final class LockGate extends LinearLayout implements StageLight {
         super(ctx);
         setOrientation(VERTICAL);
         setGravity(Gravity.CENTER);
-        setBackgroundColor(Skin.pick(0xFF000000, StageUi.BASE));
+        setBackgroundColor(Skin.pick(0xFF000000, StageUi.base(ctx)));
         setOnClickListener(v -> onUnlock.run());
 
         t = new TextView(ctx);

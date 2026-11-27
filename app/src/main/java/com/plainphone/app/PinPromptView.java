@@ -95,7 +95,7 @@ class PinPromptView extends FrameLayout {
         this.showClose = showClose;
         this.submittable = submittable;
         stage = Config.getHomeStyle(context) == HomeStyle.STAGE;
-        if (stage) setBackground(StageUi.wallpaper());
+        if (stage) setBackground(StageUi.wallpaper(context));
         else setBackgroundColor(Color.BLACK);
 
         if (context instanceof android.app.Activity) {

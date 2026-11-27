@@ -18,6 +18,9 @@ public class PlainApp extends Application {
         return resumedActivities.get() > 0;
     }
 
+    /** The wallpaper each live screen was last given. */
+    private static final java.util.WeakHashMap<Activity, StageWallpaper> dressed = new java.util.WeakHashMap<>();
+
     /** Activate the screen's skin and, in Stage, put the wallpaper behind opaque screens. */
     static void dress(Activity a) {
         Skin skin = Skin.forActivity(a);
@@ -28,7 +31,9 @@ public class PlainApp extends Application {
         boolean seeThrough = theme.getBoolean(0, false) || theme.getBoolean(1, false);
         theme.recycle();
         if (seeThrough) return;
-        a.getWindow().setBackgroundDrawable(StageUi.wallpaper());
+        StageWallpaper chosen = StageWallpaper.current(a);
+        if (dressed.put(a, chosen) == chosen) return;
+        a.getWindow().setBackgroundDrawable(StageUi.wallpaper(a));
         StageUi.clearBars(a.getWindow());
     }
 
@@ -51,7 +56,7 @@ public class PlainApp extends Application {
         registerActivityLifecycleCallbacks(new ActivityLifecycleCallbacks() {
             @Override public void onActivityResumed(Activity a) {
                 resumedActivities.incrementAndGet();
-                Skin.activate(Skin.forActivity(a));
+                dress(a);
             }
             @Override public void onActivityPaused(Activity a) { resumedActivities.decrementAndGet(); }
             // Runs inside super.onCreate(), so before the screen builds its views.

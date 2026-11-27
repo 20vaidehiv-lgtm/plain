@@ -93,6 +93,9 @@ public class SettingsActivity extends Activity {
         if (Skin.cur().stage) {
             entries.add(new Entry("Appearance", "Computers", row("Computers: " + DevHost.all(this).size(),
                     v -> startActivity(new Intent(this, DevHostsActivity.class)))));
+            entries.add(new Entry("Appearance", "Wallpaper",
+                    row("Wallpaper: " + StageWallpaper.current(this).label,
+                            v -> startActivity(new Intent(this, StageWallpaperActivity.class)))));
             entries.add(new Entry("Appearance", "Dock apps", row("Dock apps: " + StageStore.dock(this).size(),
                     v -> startActivity(new Intent(this, StageDockActivity.class)))));
         }
@@ -170,6 +173,7 @@ entries.add(new Entry("Appearance", "Home screen art", row("Home screen art",
             case "Computers": icon = StageIcon.SERVER; colours = new int[]{0xFF4C8DFF, 0xFF2753D6}; break;
             case "Dock apps": icon = StageIcon.GRID; break;
             case "Tips, quotes and warnings": icon = StageIcon.PENCIL; colours = new int[]{0xFF6D5EF5, 0xFF3B2DB8}; break;
+            case "Wallpaper": icon = StageIcon.IMAGE; colours = new int[]{0xFF2FCB8E, 0xFF128F63}; break;
             case "Home screen art": icon = StageIcon.IMAGE; colours = new int[]{0xFFB46BFF, 0xFF6D5EF5}; break;
             case "Change home app": icon = StageIcon.ARROW_UP; break;
             case "Font": icon = StageIcon.FILE; break;

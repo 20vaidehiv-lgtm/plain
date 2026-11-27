@@ -85,7 +85,9 @@ public class HomeStyleActivity extends Activity {
         UiKit.clipRounded(this, frame, 22);
 
         if (style == HomeStyle.STAGE) {
-            frame.addView(new View(this) {{ setBackground(StageUi.wallpaper()); }});
+            View ground = new View(this);
+            ground.setBackground(StageUi.wallpaper(this));
+            frame.addView(ground);
             LinearLayout rail = new LinearLayout(this);
             for (int i = 0; i < 4; i++) rail.addView(block(0x33FFFFFF, 10), spaced(0, dp(36), 1f));
             screen.addView(rail);
