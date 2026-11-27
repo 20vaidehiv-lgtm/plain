@@ -41,8 +41,8 @@ final class TrackpadView extends View {
     private final float tapSlop;
     private final int longPressTimeout;
 
-    /** Height of the bottom L | R click strip. */
-    private final float btnH;
+    /** Height of the bottom L | R click strip; less on a short pad, so there is room to drag. */
+    private float btnH;
     /** 'L' / 'R' while a strip button is held, else 0. */
     private char btnDown;
 
@@ -97,12 +97,71 @@ final class TrackpadView extends View {
         btnText.setTypeface(Fonts.cascadiaMono(context));
         btnLine.setColor(0xFF262626);
         btnLine.setStrokeWidth(density);
+        stage = Skin.cur().stage;
+        if (stage) {
+            setBackgroundColor(0);
+            btnText.setColor(0xFFFFFFFF);
+            btnText.setTextSize(density * 14f);
+            btnText.setTypeface(StageUi.font(context, 700));
+        }
+    }
+
+    private final boolean stage;
+    private final Paint card = new Paint(Paint.ANTI_ALIAS_FLAG);
+    private final android.graphics.RectF box = new android.graphics.RectF();
+
+    /** Stage: a dashed card to drag on, and two buttons under it where the click strip is. */
+    private void drawStage(Canvas canvas) {
+        float d = getResources().getDisplayMetrics().density;
+        float gap = 8 * d, top = getHeight() - btnH, mid = getWidth() / 2f;
+        box.set(d, gap, getWidth() - d, top);
+        card.setPathEffect(null);
+        card.setStyle(Paint.Style.FILL);
+        card.setColor(0x99141A30);
+        canvas.drawRoundRect(box, 16 * d, 16 * d, card);
+        card.setStyle(Paint.Style.STROKE);
+        card.setStrokeWidth(1.4f * d);
+        card.setColor(0x59FFFFFF);
+        card.setPathEffect(new android.graphics.DashPathEffect(new float[]{6 * d, 4 * d}, 0));
+        canvas.drawRoundRect(box, 16 * d, 16 * d, card);
+        card.setPathEffect(null);
+        btnText.setColor(0x99FFFFFF);
+        btnText.setTextSize(12 * d);
+        if (box.height() > 40 * d) {
+            canvas.drawText("Drag to move, tap to click", mid,
+                    box.centerY() - (btnText.ascent() + btnText.descent()) / 2f, btnText);
+        }
+        btnText.setColor(0xFFFFFFFF);
+        btnText.setTextSize(14 * d);
+        for (int i = 0; i < 2; i++) {
+            box.set(i == 0 ? d : mid + 3 * d, top + gap, i == 0 ? mid - 3 * d : getWidth() - d, getHeight() - d);
+            boolean down = btnDown == (i == 0 ? 'L' : 'R');
+            card.setStyle(Paint.Style.FILL);
+            card.setColor(down ? StageUi.VIOLET : 0xB3141A30);
+            canvas.drawRoundRect(box, 14 * d, 14 * d, card);
+            card.setStyle(Paint.Style.STROKE);
+            card.setStrokeWidth(d);
+            card.setColor(0x40FFFFFF);
+            canvas.drawRoundRect(box, 14 * d, 14 * d, card);
+            canvas.drawText(i == 0 ? "Left click" : "Right click", box.centerX(),
+                    box.centerY() - (btnText.ascent() + btnText.descent()) / 2f, btnText);
+        }
+    }
+
+    @Override
+    protected void onSizeChanged(int w, int h, int oldw, int oldh) {
+        super.onSizeChanged(w, h, oldw, oldh);
+        if (stage) btnH = Math.min(56 * getResources().getDisplayMetrics().density, h * 0.38f);
     }
 
     private boolean inStrip(float y) { return y >= getHeight() - btnH; }
 
     @Override
     protected void onDraw(Canvas canvas) {
+        if (stage) {
+            drawStage(canvas);
+            return;
+        }
         canvas.drawColor(0xFF0D0D0D);
         int padBottom = (int) (getHeight() - btnH);
         for (int x = -padBottom; x < getWidth(); x += 14) {

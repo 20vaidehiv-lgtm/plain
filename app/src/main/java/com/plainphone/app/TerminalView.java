@@ -36,7 +36,8 @@ final class TerminalView extends View {
     interface OnResize { void size(int cols, int rows); }
 
     private static final int DEFAULT_FG = 0xFFD2D2D2;
-    private static final int DEFAULT_BG = 0xFF000000;
+    /** The terminal's own ground: black, or the dark of a Stage window. */
+    private final int DEFAULT_BG = Skin.pick(0xFF000000, 0xFF10141B);
 
     private final Paint text = new Paint(Paint.ANTI_ALIAS_FLAG);
     private final Paint fill = new Paint();

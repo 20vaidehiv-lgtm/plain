@@ -45,29 +45,35 @@ public class DevScreenActivity extends Activity implements DevService.StateListe
 
         surface = new ScreenSurface(this);
 
+        boolean stage = Skin.cur().stage;
         LinearLayout head = UiKit.header(this, host.label + " · screen");
-        head.addView(surface.mapButton(this), new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT));
-        head.addView(surface.keysButton(this), new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        if (!stage) {   // Stage has these in the tool row
+            head.addView(surface.mapButton(this), new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT));
+            head.addView(surface.keysButton(this), new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT));
+        }
         head.addView(surface.keyboardButton(this), new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(Color.BLACK);
+        root.setBackgroundColor(Skin.pick(Color.BLACK, 0));
         root.addView(head, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         View hair = new View(this);
         hair.setBackgroundColor(Skin.cur().hair);
-        root.addView(hair, new LinearLayout.LayoutParams(
+        if (!stage) root.addView(hair, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 1));
+        View tools = stage ? surface.toolRow(this) : null;
+        if (tools != null) root.addView(tools);
         root.addView(surface, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
         // Landscape with the keyboard up: the screen gets all the height there is.
         surface.setFocusListener(focus -> {
             head.setVisibility(focus ? View.GONE : View.VISIBLE);
             hair.setVisibility(focus ? View.GONE : View.VISIBLE);
+            if (tools != null) tools.setVisibility(focus ? View.GONE : View.VISIBLE);
         });
         setContentView(root);
     }

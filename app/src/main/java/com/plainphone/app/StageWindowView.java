@@ -169,7 +169,7 @@ final class StageWindowView extends LinearLayout {
     }
 
     /** Tell every view that can draw for a pale window to do so. */
-    private static void lighten(View v) {
+    static void lighten(View v) {
         if (v instanceof StageLight) ((StageLight) v).useLightWindow();
         if (v instanceof ViewGroup) {
             ViewGroup group = (ViewGroup) v;

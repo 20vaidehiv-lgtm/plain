@@ -3,7 +3,7 @@ package com.plainphone.app;
 /** The looks the home screen can take. */
 enum HomeStyle {
     MINIMAL("Minimal", "The original: black, white, one list."),
-    STAGE("Stage", "Tiled windows, a rail and a dock over an aurora wallpaper.");
+    STAGE("Stage", "Tiled windows, a rail and a dock over a wallpaper you choose.");
 
     final String label;
     final String description;

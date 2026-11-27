@@ -180,7 +180,19 @@ public class TerminalActivity extends Activity {
         root.addView(prompt, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
-        setContentView(root);
+        if (Skin.cur().stage) {
+            LinearLayout page = new LinearLayout(this);
+            page.setOrientation(LinearLayout.VERTICAL);
+            page.addView(UiKit.header(this, "Manuals"));
+            LinearLayout.LayoutParams body = new LinearLayout.LayoutParams(
+                    LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f);
+            StageUi.terminalCard(root, body);
+            page.addView(root, body);
+            for (TextView t : new TextView[]{out, pager, dollar, input}) t.setTypeface(StageUi.mono(this, 500));
+            setContentView(page);
+        } else {
+            setContentView(root);
+        }
         // Build the index off the UI thread; the first command waits for it if needed.
         new Thread(() -> ManIndex.get(this), "man-index").start();
         println("sandbox manuals. type 'help' for commands.");

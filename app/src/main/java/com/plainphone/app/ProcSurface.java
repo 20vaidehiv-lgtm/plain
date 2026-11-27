@@ -74,19 +74,20 @@ final class ProcSurface extends LinearLayout {
     ProcSurface(Context ctx) {
         super(ctx);
         this.ctx = ctx;
-        this.font = Fonts.cascadiaMono(ctx);
+        this.font = Skin.cur().stage ? StageUi.mono(ctx, 600) : Fonts.cascadiaMono(ctx);
         setOrientation(VERTICAL);
         setBackgroundColor(Skin.cur().bg);
 
         statsPanel = new LinearLayout(ctx);
         statsPanel.setOrientation(LinearLayout.VERTICAL);
         statsPanel.setGravity(Gravity.CENTER);
-        statsPanel.setBackground(UiKit.rounded(ctx, 0xFF0B0B0B, 0xFF1C1C1C, 1f, UiKit.R_MD));
+        statsPanel.setBackground(UiKit.rounded(ctx, Skin.pick(0xFF0B0B0B, 0x8C141A30),
+                Skin.pick(0xFF1C1C1C, 0x38FFFFFF), 1f, Skin.cur().stage ? 16 : UiKit.R_MD));
         statsPanel.setPadding(dp(18), dp(14), dp(18), dp(14));
         statsPanel.setMinimumHeight(dp(150));   // hold height so it doesn't jump on load
         LinearLayout.LayoutParams sp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
-        sp.setMargins(dp(20), dp(12), dp(20), dp(4));
+        sp.setMargins(side(), dp(Skin.cur().stage ? 8 : 12), side(), dp(4));
         addView(statsPanel, sp);
         statsSpinner = UiKit.spinner(ctx);
         statsPanel.addView(statsSpinner, new LinearLayout.LayoutParams(dp(24), dp(24)));
@@ -123,8 +124,14 @@ final class ProcSurface extends LinearLayout {
         emptyLabel.setVisibility(View.GONE);
         listSpinner = UiKit.spinner(ctx);
         tableWrap.addView(listSpinner, new FrameLayout.LayoutParams(dp(24), dp(24), Gravity.CENTER));
-        addView(tableWrap, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        LinearLayout.LayoutParams table = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f);
+        if (Skin.cur().stage) {
+            tableWrap.setBackground(StageUi.glass(ctx, 0x8C141A30, 0x38FFFFFF, 16));
+            tableWrap.setClipToOutline(true);
+            table.setMargins(dp(10), dp(4), dp(10), dp(10));
+        }
+        addView(tableWrap, table);
 
         renderHeader();
     }
@@ -216,9 +223,9 @@ final class ProcSurface extends LinearLayout {
         long memT = DevProtocol.num(sys, "mem_total_kb", 1);
         long swU = DevProtocol.num(sys, "swap_used_kb", 0);
         long swT = DevProtocol.num(sys, "swap_total_kb", 0);
-        statsPanel.addView(bar("CPU", DevProtocol.dbl(sys, "cpu", 0) / 100.0, 0xFFD0D0D0));
-        statsPanel.addView(bar("MEM", memT > 0 ? (double) memU / memT : 0, 0xFF9A9A9A));
-        statsPanel.addView(bar("SWP", swT > 0 ? (double) swU / swT : 0, 0xFF4A4A4A));
+        statsPanel.addView(bar("CPU", DevProtocol.dbl(sys, "cpu", 0) / 100.0, Skin.pick(0xFFD0D0D0, 0xFF8B7BFF)));
+        statsPanel.addView(bar("MEM", memT > 0 ? (double) memU / memT : 0, Skin.pick(0xFF9A9A9A, 0xFF2FCB8E)));
+        statsPanel.addView(bar("SWP", swT > 0 ? (double) swU / swT : 0, Skin.pick(0xFF4A4A4A, 0xFFFFB347)));
 
         List<Object> load = DevProtocol.list(sys, "load");
         StringBuilder meta = new StringBuilder();
@@ -257,7 +264,7 @@ final class ProcSurface extends LinearLayout {
     private TextView metaText(String t) {
         TextView v = new TextView(ctx);
         v.setText(t);
-        v.setTextColor(0xFF8B8B8B);
+        v.setTextColor(Skin.pick(0xFF8B8B8B, 0xB3FFFFFF));
         v.setTextSize(11);
         v.setTypeface(font);
         v.setPadding(0, dp(6), 0, 0);
@@ -269,20 +276,21 @@ final class ProcSurface extends LinearLayout {
     private View buildSearch() {
         LinearLayout wrap = new LinearLayout(ctx);
         wrap.setOrientation(LinearLayout.HORIZONTAL);
-        wrap.setPadding(dp(20), dp(8), dp(20), dp(8));
+        wrap.setPadding(side(), dp(Skin.cur().stage ? 4 : 8), side(), dp(Skin.cur().stage ? 4 : 8));
         wrap.setBackgroundColor(Skin.cur().bg);
 
         LinearLayout row = new LinearLayout(ctx);
         row.setOrientation(LinearLayout.HORIZONTAL);
         row.setGravity(Gravity.CENTER_VERTICAL);
         row.setPadding(dp(16), dp(6), dp(12), dp(6));
-        row.setBackground(UiKit.rounded(ctx, Color.BLACK, 0xFF262626, 1f, UiKit.R_SM));
+        row.setBackground(UiKit.rounded(ctx, Skin.pick(Color.BLACK, 0x1FFFFFFF),
+                Skin.pick(0xFF262626, 0x38FFFFFF), 1f, Skin.cur().stage ? 12 : UiKit.R_SM));
         wrap.addView(row, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         TextView mag = new TextView(ctx);
         mag.setText("⌕");
-        mag.setTextColor(0xFF484848);
+        mag.setTextColor(Skin.pick(0xFF484848, 0xB3FFFFFF));
         mag.setTextSize(16);
         mag.setTypeface(font);
         mag.setPadding(0, 0, dp(12), 0);
@@ -290,7 +298,7 @@ final class ProcSurface extends LinearLayout {
 
         searchBox = new EditText(ctx);
         searchBox.setHint("filter by name or pid");
-        searchBox.setHintTextColor(0xFF5A5A5A);
+        searchBox.setHintTextColor(Skin.pick(0xFF5A5A5A, 0x80FFFFFF));
         searchBox.setTextColor(Color.WHITE);
         searchBox.setTextSize(13);
         searchBox.setTypeface(font);
@@ -311,7 +319,7 @@ final class ProcSurface extends LinearLayout {
 
         TextView clr = new TextView(ctx);
         clr.setText("✕");
-        clr.setTextColor(0xFF484848);
+        clr.setTextColor(Skin.pick(0xFF484848, 0xB3FFFFFF));
         clr.setTextSize(13);
         clr.setTypeface(font);
         clr.setPadding(dp(12), dp(8), 0, dp(8));
@@ -327,10 +335,15 @@ final class ProcSurface extends LinearLayout {
     private static final Sort[] COL_SORT =
             {Sort.PID, Sort.CPU, Sort.STATE, Sort.MEM, Sort.NAME};
 
+    /** The margin at the sides: Stage's cards sit closer to the edges than Minimal's text. */
+    private int side() {
+        return dp(Skin.cur().stage ? 10 : 20);
+    }
+
     private LinearLayout tableRow() {
         LinearLayout r = new LinearLayout(ctx);
         r.setOrientation(LinearLayout.HORIZONTAL);
-        r.setPadding(dp(20), dp(10), dp(20), dp(10));
+        r.setPadding(side(), dp(Skin.cur().stage ? 8 : 10), side(), dp(Skin.cur().stage ? 8 : 10));
         return r;
     }
 
@@ -341,7 +354,7 @@ final class ProcSurface extends LinearLayout {
             if (COL_SORT[i] == sort) tag += descending ? " ▾" : " ▴";
             TextView t = new TextView(ctx);
             t.setText(tag);
-            t.setTextColor(COL_SORT[i] == sort ? Color.WHITE : 0xFF484848);
+            t.setTextColor(COL_SORT[i] == sort ? Color.WHITE : Skin.pick(0xFF484848, 0x80FFFFFF));
             t.setTextSize(11);
             t.setTypeface(font);
             t.setSingleLine(true);

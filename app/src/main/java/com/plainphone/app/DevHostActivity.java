@@ -165,9 +165,10 @@ public class DevHostActivity extends Activity implements DevService.StateListene
 
     private View divider() {
         View v = new View(this);
-        v.setBackgroundColor(Skin.cur().hair);
-        v.setLayoutParams(new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, 1));
+        // Stage parts the cards with space instead of a line.
+        v.setBackgroundColor(Skin.pick(Skin.cur().hair, 0));
+        v.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
+                Skin.cur().stage ? UiKit.dp(this, 10) : 1));
         return v;
     }
 

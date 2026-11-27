@@ -128,6 +128,8 @@ final class RemoteScreenView extends View {
         }
     };
 
+    private int ground = Color.BLACK;
+
     RemoteScreenView(Context context) {
         super(context);
         setBackgroundColor(Color.BLACK);
@@ -155,6 +157,12 @@ final class RemoteScreenView extends View {
         mapView.setStrokeWidth(dp * 1.5f);
         mapView.setColor(Color.WHITE);
         mapDot.setColor(0xFFFF5A5A);
+        if (Skin.cur().stage) {
+            ground = 0xFF05070E;
+            setBackgroundColor(ground);
+            UiKit.clipRounded(context, this, 14);
+            mapView.setColor(0xFFFFB347);
+        }
     }
 
     /** Show the minimap (or never, when turned off). It hides itself a moment after the last use. */
@@ -578,7 +586,7 @@ final class RemoteScreenView extends View {
 
     @Override
     protected void onDraw(Canvas canvas) {
-        canvas.drawColor(Color.BLACK);
+        canvas.drawColor(ground);
         if (frame == null) return;
         // Fit (contain): the whole desktop is visible at zoom 1; any leftover space
         // is letterboxed. Zooming in then fills the view.

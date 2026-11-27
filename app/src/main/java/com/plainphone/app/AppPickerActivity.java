@@ -86,6 +86,21 @@ public class AppPickerActivity extends Activity {
         }
         screen.addView(listView, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
+        if (Skin.cur().stage) {
+            if (!banking) {
+                LinearLayout modes = new LinearLayout(this);
+                modes.setOrientation(LinearLayout.VERTICAL);
+                for (TextView mode : new TextView[]{offRow, wholeScreenRow, specificAppsRow}) {
+                    screen.removeView(mode);
+                    mode.setTextSize(16);
+                    mode.setTypeface(StageUi.font(this, 700));
+                    modes.addView(mode);
+                }
+                screen.addView(modes, 0);
+                StageUi.listPage(modes);
+            }
+            StageUi.listPage(listView);
+        }
         UiKit.screen(this, banking ? "Blocking apps" : "Monochrome", screen);
 
         adapter = new ArrayAdapter<String>(this, android.R.layout.simple_list_item_1, labels) {

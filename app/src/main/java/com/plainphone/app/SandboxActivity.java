@@ -194,6 +194,7 @@ public class SandboxActivity extends Activity {
         root.addView(scroll, sp);
 
         if (Skin.cur().stage) {
+            stageLook(actions, scroll);
             // Five actions leave no room for the title: they take a row of their own.
             root.addView(actions, 0);
             UiKit.screen(this, "Sandbox", root);
@@ -247,6 +248,30 @@ public class SandboxActivity extends Activity {
     }
 
     /** Borderless grey text button, no fill, in the app font. */
+    /** Stage: the actions as a row of pills (Run in violet), editor and output as window cards. */
+    private void stageLook(LinearLayout actions, ScrollView outputScroll) {
+        for (int i = 0; i < actions.getChildCount(); i++) {
+            Button b = (Button) actions.getChildAt(i);
+            boolean run = b == runBtn;
+            b.setTextColor(0xFFFFFFFF);
+            b.setTypeface(StageUi.font(this, 700));
+            b.setTextSize(13);
+            b.setMinWidth(0);
+            b.setMinimumWidth(0);
+            b.setBackground(StageViews.pressable(this, run ? StageUi.VIOLET : 0x1FFFFFFF,
+                    run ? StageUi.VIOLET : 0x40FFFFFF, 17));
+            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, dp(34), 1f);
+            p.leftMargin = i == 0 ? 0 : dp(6);
+            b.setLayoutParams(p);
+        }
+        actions.setPadding(0, 0, 0, dp(10));
+        code.setTypeface(StageUi.mono(this, 500));
+        code.setBackground(StageUi.glass(this, 0xFF10141B, 0x40FFFFFF, 16));
+        output.setTypeface(StageUi.mono(this, 500));
+        outputScroll.setBackground(StageUi.glass(this, 0x8C141A30, 0x38FFFFFF, 16));
+        output.setPadding(dp(12), dp(12), dp(12), dp(12));
+    }
+
     private Button flatButton(String label) {
         Button b = new Button(this);
         b.setText(label);

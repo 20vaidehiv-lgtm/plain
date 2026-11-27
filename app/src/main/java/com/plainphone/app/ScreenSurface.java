@@ -74,7 +74,8 @@ final class ScreenSurface extends LinearLayout {
     ScreenSurface(Context ctx) {
         super(ctx);
         setOrientation(VERTICAL);
-        setBackgroundColor(Color.BLACK);
+        setBackgroundColor(Skin.pick(Color.BLACK, 0));
+        if (Skin.cur().stage) setPadding(dp(8), dp(4), dp(8), dp(8));
 
         boolean padStyle = "pad".equals(Config.getDevTrackpadStyle(ctx));
 
@@ -103,7 +104,10 @@ final class ScreenSurface extends LinearLayout {
                 send(DevProtocol.inputZoom(ticks));
             }
         };
-        screen.onZoomSettle = this::scheduleRestream;
+        screen.onZoomSettle = () -> {
+            scheduleRestream();
+            paintZoom();
+        };
         screen.onModeChange = () -> {
             if (chip != null) {
                 chip.setText(screen.mode() == RemoteScreenView.Mode.MOVE ? "MOVE" : "VIEW");
@@ -125,7 +129,7 @@ final class ScreenSurface extends LinearLayout {
                     ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
             chip = new TextView(ctx);
             chip.setText("MOVE");
-            chip.setTypeface(Fonts.cascadiaMono(ctx));
+            chip.setTypeface(Skin.cur().stage ? StageUi.font(ctx, 800) : Fonts.cascadiaMono(ctx));
             chip.setTextSize(11);
             chip.setPadding(dp(24), dp(12), dp(24), dp(12));
             paintChip();
@@ -291,7 +295,7 @@ final class ScreenSurface extends LinearLayout {
     private LinearLayout buildKeyColumn() {
         LinearLayout col = new LinearLayout(getContext());
         col.setOrientation(VERTICAL);
-        col.setBackgroundColor(Skin.pick(0xFF0A0A0A, 0x33000000));
+        col.setBackgroundColor(Skin.pick(0xFF0A0A0A, 0));
         LinearLayout row = new LinearLayout(getContext());
         row.setOrientation(HORIZONTAL);
         row.addView(mouseKey("L", () -> screen.padClick("l")));
@@ -305,8 +309,8 @@ final class ScreenSurface extends LinearLayout {
 
     private View divider() {
         View v = new View(getContext());
-        v.setBackgroundColor(0xFF262626);
-        v.setLayoutParams(new LayoutParams(Math.max(1, dp(1)), ViewGroup.LayoutParams.MATCH_PARENT));
+        v.setBackgroundColor(Skin.pick(0xFF262626, 0));
+        v.setLayoutParams(new LayoutParams(Math.max(1, dp(Skin.cur().stage ? 6 : 1)), ViewGroup.LayoutParams.MATCH_PARENT));
         return v;
     }
 
@@ -323,6 +327,11 @@ final class ScreenSurface extends LinearLayout {
         t.setBackground(bg);
         t.setLayoutParams(new LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
         t.setOnClickListener(v -> action.run());
+        if (Skin.cur().stage) {
+            t.setTextColor(Color.WHITE);
+            t.setTypeface(StageUi.font(getContext(), 700));
+            t.setBackground(StageViews.pressable(getContext(), 0xB3141A30, 0x40FFFFFF, 14));
+        }
         return t;
     }
 
@@ -353,7 +362,8 @@ final class ScreenSurface extends LinearLayout {
             d = ctx.getResources().getDisplayMetrics().density;
             paint.setStyle(Paint.Style.STROKE);
             paint.setStrokeWidth(d * 1.6f);
-            setPadding(Math.round(d * 14), 0, Math.round(d * 14), 0);
+            int side = Math.round(d * Skin.pick(14, 6));   // tighter on a Stage title bar
+            setPadding(side, 0, side, 0);
         }
 
         @Override
@@ -383,7 +393,85 @@ final class ScreenSurface extends LinearLayout {
         kbd.setGravity(Gravity.CENTER);
         kbd.setPadding(dp(20), 0, dp(20), 0);
         kbd.setOnClickListener(v -> toggleKeyboard());
+        if (Skin.cur().stage) {
+            kbd.setText("");
+            kbd.setContentDescription("Keyboard");
+            StageIcon icon = new StageIcon(StageIcon.KEYBOARD, Color.WHITE, 1.8f);
+            icon.setBounds(0, 0, dp(22), dp(22));
+            kbd.setCompoundDrawables(icon, null, null, null);
+            kbd.setPadding(dp(6), 0, dp(6), 0);
+        }
         return kbd;
+    }
+
+    // --- tool row (full-screen mirror, Stage) ---------------------
+
+    private TextView zoomLabel;
+
+    /** Zoom, rotate, special keys and minimap, as a row of pills above the mirror. */
+    View toolRow(android.app.Activity activity) {
+        LinearLayout row = new LinearLayout(activity);
+        row.setGravity(Gravity.CENTER_VERTICAL);
+        row.setPadding(dp(8), 0, dp(8), dp(4));
+        row.addView(tool(activity, "\u2212", "Zoom out", v -> zoomBy(1 / 1.25f)), toolParams(0.7f));
+        zoomLabel = StageViews.text(activity, "", 12, Color.WHITE, 700);
+        zoomLabel.setTypeface(StageUi.mono(activity, 600));
+        zoomLabel.setGravity(Gravity.CENTER);
+        row.addView(zoomLabel, new LayoutParams(dp(52), dp(34)));
+        row.addView(tool(activity, "+", "Zoom in", v -> zoomBy(1.25f)), toolParams(0.7f));
+        row.addView(tool(activity, "Rotate", "Rotate", v -> activity.setRequestedOrientation(
+                getResources().getConfiguration().orientation
+                        == android.content.res.Configuration.ORIENTATION_LANDSCAPE
+                        ? android.content.pm.ActivityInfo.SCREEN_ORIENTATION_PORTRAIT
+                        : android.content.pm.ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE)), toolParams(1.1f));
+        TextView keys = tool(activity, "Keys", "Special keys", null);
+        paintTool(keys, keysOn);
+        keys.setOnClickListener(v -> {
+            setSpecialKeys(!keysOn);
+            paintTool(keys, keysOn);
+        });
+        row.addView(keys, toolParams(1f));
+        TextView map = tool(activity, "Map", "Minimap", null);
+        paintTool(map, Config.getDevMinimap(activity));
+        map.setOnClickListener(v -> {
+            boolean on = !Config.getDevMinimap(activity);
+            Config.setDevMinimap(activity, on);
+            screen.setMinimapEnabled(on);
+            paintTool(map, on);
+        });
+        row.addView(map, toolParams(1f));
+        paintZoom();
+        return row;
+    }
+
+    private LayoutParams toolParams(float weight) {
+        LayoutParams p = new LayoutParams(0, dp(34), weight);
+        p.leftMargin = p.rightMargin = dp(2);
+        return p;
+    }
+
+    private TextView tool(Context ctx, String label, String description, OnClickListener click) {
+        TextView t = StageViews.text(ctx, label, 12.5f, Color.WHITE, 700);
+        t.setGravity(Gravity.CENTER);
+        t.setContentDescription(description);
+        paintTool(t, false);
+        if (click != null) t.setOnClickListener(click);
+        return t;
+    }
+
+    private void paintTool(TextView t, boolean on) {
+        t.setBackground(StageViews.pressable(t.getContext(), on ? StageUi.VIOLET : 0xB3141A30,
+                on ? StageUi.VIOLET : 0x40FFFFFF, 12));
+    }
+
+    private void zoomBy(float factor) {
+        screen.setZoom(screen.zoom() * factor);
+        scheduleRestream();
+        paintZoom();
+    }
+
+    private void paintZoom() {
+        if (zoomLabel != null) zoomLabel.setText(Math.round(screen.zoom() * 100) + "%");
     }
 
     void toggleKeyboard() {
@@ -444,7 +532,8 @@ final class ScreenSurface extends LinearLayout {
             d = ctx.getResources().getDisplayMetrics().density;
             paint.setStyle(Paint.Style.STROKE);
             paint.setStrokeWidth(d * 1.6f);
-            setPadding(Math.round(d * 14), 0, Math.round(d * 14), 0);
+            int side = Math.round(d * Skin.pick(14, 6));   // tighter on a Stage title bar
+            setPadding(side, 0, side, 0);
         }
 
         @Override
@@ -679,11 +768,11 @@ final class ScreenSurface extends LinearLayout {
     private void paintChip() {
         boolean move = screen.mode() == RemoteScreenView.Mode.MOVE;
         GradientDrawable box = new GradientDrawable();
-        box.setColor(move ? Color.WHITE : Color.BLACK);
-        box.setStroke(1, move ? Color.WHITE : 0xFF2C2C2C);
+        box.setColor(move ? Skin.pick(Color.WHITE, StageUi.VIOLET) : Skin.pick(Color.BLACK, 0xCC141A30));
+        box.setStroke(1, move ? Skin.pick(Color.WHITE, StageUi.VIOLET) : Skin.pick(0xFF2C2C2C, 0x40FFFFFF));
         box.setCornerRadius(dp(999));
         chip.setBackground(box);
-        chip.setTextColor(move ? Color.BLACK : 0xFF8B8B8B);
+        chip.setTextColor(move ? Skin.pick(Color.BLACK, Color.WHITE) : Skin.pick(0xFF8B8B8B, Color.WHITE));
     }
 
     private int dp(float v) {

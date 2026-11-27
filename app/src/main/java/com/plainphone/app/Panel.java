@@ -59,22 +59,25 @@ final class Panel extends LinearLayout {
         // (e.g. the shell's ⌨) can reach into it.
         View inner = content.onCreate(ctx);
 
+        StageKind stageKind = Skin.cur().stage ? StageKind.of(content.kind()) : null;
+        boolean light = stageKind != null && stageKind.light();
+
         // --- title bar ------------------------------------------------
         LinearLayout bar = new LinearLayout(ctx);
         bar.setOrientation(HORIZONTAL);
         bar.setGravity(Gravity.CENTER_VERTICAL);
         float r = UiKit.dp(ctx, UiKit.R_SM) - b;
         android.graphics.drawable.GradientDrawable barBg = new android.graphics.drawable.GradientDrawable();
-        barBg.setColor(0xFF141414);
+        barBg.setColor(Skin.pick(0xFF141414, light ? 0xFFF8F9FD : 0xFF171D27));
         barBg.setCornerRadii(new float[]{r, r, r, r, 0, 0, 0, 0});
         bar.setBackground(barBg);
         bar.setPadding(dp(14), dp(9), dp(6), dp(9));
 
         titleView = new TextView(ctx);
         titleView.setText(content.title());
-        titleView.setTextColor(0xFFE6E6E6);
+        titleView.setTextColor(Skin.pick(0xFFE6E6E6, light ? StagePalette.LIGHT.ink : 0xFFD8E0F0));
         titleView.setTextSize(12.5f);
-        titleView.setTypeface(Fonts.cascadiaMono(ctx));
+        titleView.setTypeface(Skin.cur().stage ? StageUi.font(ctx, 700) : Fonts.cascadiaMono(ctx));
         titleView.setSingleLine(true);
         titleView.setEllipsize(android.text.TextUtils.TruncateAt.END);
         bar.addView(titleView, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
@@ -88,8 +91,14 @@ final class Panel extends LinearLayout {
                         ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.MATCH_PARENT));
             }
         }
-        bar.addView(barButton(ctx, "–", () -> host.onMinimizePanel(this)));
-        bar.addView(barButton(ctx, "×", () -> host.onClosePanel(this)));
+        TextView minimise = barButton(ctx, "–", () -> host.onMinimizePanel(this));
+        TextView close = barButton(ctx, "×", () -> host.onClosePanel(this));
+        if (light) {
+            minimise.setTextColor(0xFF5B6478);
+            close.setTextColor(0xFF5B6478);
+        }
+        bar.addView(minimise);
+        bar.addView(close);
 
         bar.setOnTouchListener(this::onBarTouch);
         addView(bar, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT,
@@ -97,13 +106,17 @@ final class Panel extends LinearLayout {
 
         // --- body -----------------------------------------------------
         FrameLayout body = new FrameLayout(ctx);
-        body.setBackgroundColor(Color.BLACK);
+        body.setBackgroundColor(Skin.pick(Color.BLACK, light ? 0xFFEDEFF7 : 0xFF10141B));
         // Clip the content's own square corners so the panel's rounded border
         // shows at the bottom two corners.
         UiKit.clipRounded(ctx, body, UiKit.R_SM - 1);
         body.addView(inner, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
         addView(body, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        if (light) {
+            if (content instanceof StageLight) ((StageLight) content).useLightWindow();
+            StageWindowView.lighten(inner);
+        }
     }
 
     void refreshTitle() {

@@ -48,7 +48,13 @@ public class LockDetailActivity extends Activity {
         root.setOrientation(LinearLayout.VERTICAL);
         root.setBackgroundColor(Skin.cur().bg);
         String title = name.toLowerCase().endsWith("lock") ? name : name + " lock";
-        UiKit.screen(this, title, root);
+        View content = root;
+        if (Skin.cur().stage) {   // a scrolling column gets its rows put on cards
+            android.widget.ScrollView scroll = new android.widget.ScrollView(this);
+            scroll.addView(root);
+            content = scroll;
+        }
+        UiKit.screen(this, title, content);
     }
 
     @Override

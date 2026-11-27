@@ -54,7 +54,7 @@ final class ShellSurface extends LinearLayout {
     ShellSurface(Context ctx) {
         super(ctx);
         setOrientation(VERTICAL);
-        setBackgroundColor(Color.BLACK);
+        setBackgroundColor(Skin.pick(Color.BLACK, 0xFF10141B));
 
         term = new TerminalView(ctx);
         term.setPadding(dp(10), 0, 0, 0); // breathing room on the left edge
@@ -142,6 +142,14 @@ final class ShellSurface extends LinearLayout {
         kbd.setTextColor(Color.WHITE);
         kbd.setTextSize(18);
         kbd.setTypeface(Fonts.cascadiaMono(ctx));
+        if (Skin.cur().stage) {
+            kbd.setText("");
+            kbd.setContentDescription("Keyboard");
+            StageIcon icon = new StageIcon(StageIcon.KEYBOARD, Color.WHITE, 1.8f);
+            int side = UiKit.dp(ctx, 22);
+            icon.setBounds(0, 0, side, side);
+            kbd.setCompoundDrawables(icon, null, null, null);
+        }
         kbd.setGravity(Gravity.CENTER);
         kbd.setPadding(dp(20), 0, dp(20), 0);
         kbd.setOnClickListener(v -> toggleKeyboard());

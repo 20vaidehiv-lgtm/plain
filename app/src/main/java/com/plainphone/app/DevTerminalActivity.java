@@ -81,15 +81,20 @@ public class DevTerminalActivity extends Activity implements DevService.StateLis
 
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(Color.BLACK);
+        root.setBackgroundColor(Skin.pick(Color.BLACK, 0));
         root.addView(head, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         View hair = new View(this);
         hair.setBackgroundColor(Skin.cur().hair);
-        root.addView(hair, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, 1));
-        root.addView(surface, new LinearLayout.LayoutParams(
-                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        LinearLayout.LayoutParams body = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f);
+        if (Skin.cur().stage) {
+            StageUi.terminalCard(surface, body);
+        } else {
+            root.addView(hair, new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT, 1));
+        }
+        root.addView(surface, body);
         setContentView(root);
     }
 

@@ -75,6 +75,7 @@ public class DevShellsActivity extends Activity implements DevService.StateListe
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
 
         list.setProvider(this::fill);
+        if (Skin.cur().stage) StageUi.listPage(list);
         UiKit.screen(this, host.label + " · Shells", col);
     }
 

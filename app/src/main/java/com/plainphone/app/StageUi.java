@@ -74,6 +74,27 @@ final class StageUi {
         window.setNavigationBarColor(android.graphics.Color.TRANSPARENT);
     }
 
+    /** Frame a terminal that fills a page: a dark rounded card, clear of the screen's edges. */
+    static void terminalCard(android.view.View terminal, android.widget.LinearLayout.LayoutParams place) {
+        Context c = terminal.getContext();
+        terminal.setBackground(glass(c, 0xFF10141B, 0x40FFFFFF, 16));
+        terminal.setClipToOutline(true);
+        int side = UiKit.dp(c, 10);
+        place.setMargins(side, UiKit.dp(c, 2), side, side);
+    }
+
+    /** Put a page's list on one frosted card. */
+    static void listPage(android.view.View list) {
+        Context c = list.getContext();
+        list.setBackground(glass(c, 0x8C141A30, 0x38FFFFFF, 16));
+        list.setClipToOutline(true);
+        android.view.ViewGroup.LayoutParams p = list.getLayoutParams();
+        if (p instanceof android.view.ViewGroup.MarginLayoutParams) {
+            int side = UiKit.dp(c, 12);
+            ((android.view.ViewGroup.MarginLayoutParams) p).setMargins(side, UiKit.dp(c, 4), side, side);
+        }
+    }
+
     /** The chosen wallpaper. */
     static Drawable wallpaper(Context context) {
         return StageWallpaper.current(context).drawable();

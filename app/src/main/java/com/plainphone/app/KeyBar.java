@@ -94,7 +94,7 @@ final class KeyBar extends LinearLayout {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         GradientDrawable shade = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
-                new int[]{0x000A0A0A, 0xFF0A0A0A});
+                new int[]{Skin.pick(0x000A0A0A, 0x0010141B), Skin.pick(0xFF0A0A0A, 0xB310141B)});
         fade.setBackground(shade);
         stack.addView(fade, new FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, dp(22), Gravity.BOTTOM));
@@ -202,8 +202,8 @@ final class KeyBar extends LinearLayout {
         t.setText(text);
         t.setTextSize(9.5f);
         t.setLetterSpacing(0.22f);
-        t.setTextColor(0xFF4F4F4F);
-        t.setTypeface(Fonts.cascadiaMono(getContext()));
+        t.setTextColor(Skin.pick(0xFF4F4F4F, 0x80FFFFFF));
+        t.setTypeface(Skin.cur().stage ? StageUi.mono(getContext(), 600) : Fonts.cascadiaMono(getContext()));
         t.setGravity(Gravity.BOTTOM);
         t.setPadding(dp(6), 0, 0, dp(2));
         into.addView(t, new LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(LABEL_H)));
@@ -234,7 +234,7 @@ final class KeyBar extends LinearLayout {
         TextView k = icon == 0 ? new TextView(getContext()) : new IconKey(getContext(), icon);
         k.setText(icon == 0 ? id : "");
         k.setTextSize(14);
-        k.setTypeface(Fonts.cascadiaMono(getContext()));
+        k.setTypeface(Skin.cur().stage ? StageUi.mono(getContext(), 600) : Fonts.cascadiaMono(getContext()));
         k.setGravity(Gravity.CENTER);
         k.setPadding(dp(2), 0, dp(2), 0);
         k.setLayoutParams(lp);
@@ -295,19 +295,21 @@ final class KeyBar extends LinearLayout {
         float r = dp(9);
         if (state == 0) {
             StateListDrawable s = new StateListDrawable();
-            s.addState(new int[]{android.R.attr.state_pressed}, box(0xFF262626, 0xFF242424, r));
-            s.addState(new int[]{}, box(0xFF121212, 0xFF242424, r));
+            s.addState(new int[]{android.R.attr.state_pressed},
+                    box(Skin.pick(0xFF262626, 0xFF6D5EF5), Skin.pick(0xFF242424, 0xFF6D5EF5), r));
+            s.addState(new int[]{},
+                    box(Skin.pick(0xFF121212, 0x4D6D5EF5), Skin.pick(0xFF242424, 0x33FFFFFF), r));
             s.setEnterFadeDuration(120);
             s.setExitFadeDuration(120);
             k.setBackground(s);
-            k.setTextColor(screenOnly ? 0xFF7D8AA0 : 0xFFB5B5B5);
+            k.setTextColor(screenOnly ? Skin.pick(0xFF7D8AA0, 0xFFB9B1FF) : Skin.pick(0xFFB5B5B5, 0xFFFFFFFF));
             return;
         }
         GradientDrawable white = box(Color.WHITE, Color.WHITE, r);
         if (state == 2) {
             GradientDrawable dot = new GradientDrawable();
             dot.setShape(GradientDrawable.OVAL);
-            dot.setColor(Color.BLACK);
+            dot.setColor(Skin.pick(Color.BLACK, StageUi.VIOLET));
             LayerDrawable layers = new LayerDrawable(new android.graphics.drawable.Drawable[]{white, dot});
             layers.setLayerSize(1, dp(5), dp(5));
             layers.setLayerGravity(1, Gravity.TOP | Gravity.END);
@@ -316,7 +318,7 @@ final class KeyBar extends LinearLayout {
         } else {
             k.setBackground(white);
         }
-        k.setTextColor(Color.BLACK);
+        k.setTextColor(Skin.pick(Color.BLACK, 0xFF2B2380));
     }
 
     private GradientDrawable box(int fill, int stroke, float radius) {
