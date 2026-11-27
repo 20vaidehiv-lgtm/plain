@@ -840,6 +840,13 @@ final class StageHome implements DevService.StateListener, StageLibrary.Host, St
     private void showAddMenu() {
         hideKeyboard();
         StagePopups.Card card = popups.bottom("Open a window", null);
+        if (StageGlance.isClosed()) {
+            card.action(StageIcon.IMAGE, "Show the home card", "Tips and art under the rail", false, () -> {
+                StageGlance.reopen();
+                refreshGlance();
+            });
+            card.divider();
+        }
         for (StageKind k : StageKind.values()) {
             if (model.onStage(k.id)) continue;
             card.window(k, model.rail.contains(k.id) ? "In the rail" : null, () -> open(k.id, null));

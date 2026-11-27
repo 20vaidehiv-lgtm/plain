@@ -13,8 +13,12 @@ import android.widget.TextView;
 final class StageGlance extends LinearLayout {
 
     private final Runnable openArt;
-    /** Closed with the cross: stays closed until the app restarts or a card setting is changed. */
+    /** Closed with the cross: stays closed until reopened from the add menu, or the app restarts. */
     private static boolean dismissed;
+
+    static boolean isClosed() {
+        return dismissed;
+    }
 
     static void reopen() {
         dismissed = false;
