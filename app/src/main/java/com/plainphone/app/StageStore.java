@@ -76,6 +76,7 @@ final class StageStore {
     }
 
     static void setGlanceCard(Context c, boolean on) {
+        StageGlance.reopen();
         prefs(c).edit().putBoolean("glance", on).apply();
     }
 
@@ -86,6 +87,7 @@ final class StageStore {
     }
 
     static void setArtPlace(Context c, String place) {
+        StageGlance.reopen();
         prefs(c).edit().putString("art", place).apply();
     }
 }

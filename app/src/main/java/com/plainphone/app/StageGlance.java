@@ -13,8 +13,12 @@ import android.widget.TextView;
 final class StageGlance extends LinearLayout {
 
     private final Runnable openArt;
-    /** Closed with the cross; stays closed until the app process restarts. */
+    /** Closed with the cross: stays closed until the app restarts or a card setting is changed. */
     private static boolean dismissed;
+
+    static void reopen() {
+        dismissed = false;
+    }
 
     StageGlance(Context c, Runnable openArt) {
         super(c);
@@ -26,8 +30,8 @@ final class StageGlance extends LinearLayout {
     void refresh() {
         Context c = getContext();
         removeAllViews();
-        Tips.Entry tip = StageStore.glanceCard(c) && !dismissed ? Tips.current(c) : null;
-        View art = StageStore.ART_CARD.equals(StageStore.artPlace(c)) ? ArtKit.homeArt(c) : null;
+        Tips.Entry tip = !dismissed && StageStore.glanceCard(c) ? Tips.current(c) : null;
+        View art = !dismissed && StageStore.ART_CARD.equals(StageStore.artPlace(c)) ? ArtKit.homeArt(c) : null;
         if (tip == null && art == null) {
             setVisibility(GONE);
             return;
@@ -49,7 +53,10 @@ final class StageGlance extends LinearLayout {
             frame.addView(tap, new FrameLayout.LayoutParams(StageViews.MATCH, StageViews.MATCH));
             addView(frame, tip != null ? new LayoutParams(dp(54), dp(54)) : new LayoutParams(0, dp(86), 1f));
         }
-        if (tip == null) return;
+        if (tip == null) {
+            addClose();
+            return;
+        }
 
         LinearLayout words = new LinearLayout(c);
         words.setOrientation(VERTICAL);
@@ -76,7 +83,12 @@ final class StageGlance extends LinearLayout {
         wp.leftMargin = dp(10);
         addView(words, wp);
 
-        FrameLayout close = StageViews.iconButton(c, StageIcon.CLOSE, 0x8CFFFFFF, 11, "Hide the card", () -> {
+        addClose();
+    }
+
+    /** The cross closes the whole card, picture and text. */
+    private void addClose() {
+        FrameLayout close = StageViews.iconButton(getContext(), StageIcon.CLOSE, 0x8CFFFFFF, 11, "Hide the card", () -> {
             dismissed = true;
             refresh();
         });
