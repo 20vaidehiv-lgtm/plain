@@ -13,8 +13,8 @@ import android.widget.TextView;
 
 /**
  * The frame of one window: title bar, optional computer chip, maximise and minimise, and the content
- * below. Drag the title bar to move, a bottom corner to resize; double-tap the bar to maximise, hold
- * it for the window menu.
+ * below. Drag the title bar to move, any edge or corner to resize; double-tap the bar to maximise,
+ * hold it for the window menu. A tap near an edge still reaches what is under it.
  */
 @SuppressLint({"ViewConstructor", "ClickableViewAccessibility"})
 final class StageWindowView extends LinearLayout {
@@ -23,7 +23,7 @@ final class StageWindowView extends LinearLayout {
         void onFocusWindow();
         void onMinimize();
         void onMaximize();
-        /** The window is being dragged: {@code grab} 0 moves it, else it names the corner held. */
+        /** The window is being dragged: {@code grab} 0 moves it, else it names the edges held. */
         void onDrag(int grab, float dx, float dy);
         void onDragEnd();
         void onTitleHeld();
@@ -32,8 +32,9 @@ final class StageWindowView extends LinearLayout {
 
     private static final int BODY = 0xFF10141B, BAR = 0xFF171D27, BAR_INK = 0xFFD8E0F0, BAR_ICON = 0xFF9FB0CF;
     private static final float RADIUS = 16;
-    private static final float CORNER_DP = 26;
-    static final int LEFT = 1, RIGHT = 2, BOTTOM = 4;
+    /** How far in from a side or the bottom, from the top, and from a corner a resize can start. */
+    private static final float EDGE_DP = 12, TOP_EDGE_DP = 10, CORNER_DP = 24;
+    static final int LEFT = 1, RIGHT = 2, BOTTOM = 4, TOP = 8;
 
     private final StageKind kind;
     private final Listener listener;
@@ -48,7 +49,9 @@ final class StageWindowView extends LinearLayout {
     private long lastBarTap;
     private boolean barDragging;
     private boolean barHeld;
+    /** The edges under the finger when it went down, 0 for none; and whether it is resizing. */
     private int grab;
+    private boolean resizing;
     private final Runnable hold = new Runnable() {
         @Override public void run() {
             barHeld = true;
@@ -185,32 +188,7 @@ final class StageWindowView extends LinearLayout {
         border.setColor(0);
         border.setCornerRadius(dp(RADIUS));
         border.setStroke(dp(focused ? 1.6f : 1f), focused ? StageUi.VIOLET : 0x40FFFFFF);
-        setForeground(new android.graphics.drawable.LayerDrawable(new android.graphics.drawable.Drawable[]{
-                border, new Grip(getResources().getDisplayMetrics().density,
-                focused ? StageUi.VIOLET : 0x80808898)}));
-    }
-
-    /** Two short strokes in the bottom-right corner: the window can be resized there. */
-    private static final class Grip extends android.graphics.drawable.Drawable {
-        private final android.graphics.Paint paint = new android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG);
-        private final float unit;
-
-        Grip(float unit, int colour) {
-            this.unit = unit;
-            paint.setColor(colour);
-            paint.setStrokeWidth(2f * unit);
-            paint.setStrokeCap(android.graphics.Paint.Cap.ROUND);
-        }
-
-        @Override public void draw(android.graphics.Canvas c) {
-            float right = getBounds().right - 6 * unit, bottom = getBounds().bottom - 6 * unit;
-            c.drawLine(right - 11 * unit, bottom, right, bottom - 11 * unit, paint);
-            c.drawLine(right - 5 * unit, bottom, right, bottom - 5 * unit, paint);
-        }
-
-        @Override public void setAlpha(int alpha) {}
-        @Override public void setColorFilter(android.graphics.ColorFilter filter) {}
-        @Override public int getOpacity() { return android.graphics.PixelFormat.TRANSLUCENT; }
+        setForeground(border);
     }
 
     // --- gestures ---------------------------------------------------------------
@@ -254,36 +232,75 @@ final class StageWindowView extends LinearLayout {
         }
     }
 
-    private int cornerAt(float x, float y) {
-        float zone = dp(CORNER_DP);
-        if (y < getHeight() - zone) return 0;
-        if (x <= zone) return LEFT | BOTTOM;
-        if (x >= getWidth() - zone) return RIGHT | BOTTOM;
-        return 0;
+    private int edgesAt(float x, float y) {
+        float corner = dp(CORNER_DP), edge = dp(EDGE_DP);
+        boolean nearLeft = x <= corner, nearRight = x >= getWidth() - corner;
+        if (y <= corner && (nearLeft || nearRight)) return TOP | (nearLeft ? LEFT : RIGHT);
+        if (y >= getHeight() - corner && (nearLeft || nearRight)) return BOTTOM | (nearLeft ? LEFT : RIGHT);
+        if (x <= edge) return LEFT;
+        if (x >= getWidth() - edge) return RIGHT;
+        if (y >= getHeight() - edge) return BOTTOM;
+        return y <= dp(TOP_EDGE_DP) ? TOP : 0;
+    }
+
+    /**
+     * Whether the finger has now moved far enough to be resizing. On a plain edge it has to pull
+     * across that edge; moving along it is left to the content, so lists still scroll there.
+     */
+    private boolean startsResize(MotionEvent e) {
+        if (grab == 0) return false;
+        float dx = e.getRawX() - downX, dy = e.getRawY() - downY;
+        if (Math.hypot(dx, dy) <= android.view.ViewConfiguration.get(getContext()).getScaledTouchSlop()) {
+            return false;
+        }
+        boolean sideways = (grab & (LEFT | RIGHT)) != 0;
+        boolean corner = sideways && (grab & (TOP | BOTTOM)) != 0;
+        boolean across = sideways ? Math.abs(dx) > Math.abs(dy) : Math.abs(dy) >= Math.abs(dx);
+        if (!corner && !across) {
+            grab = 0;
+            return false;
+        }
+        return true;
     }
 
     @Override
     public boolean onInterceptTouchEvent(MotionEvent e) {
-        if (e.getActionMasked() != MotionEvent.ACTION_DOWN) return false;
-        listener.onFocusWindow();
-        grab = cornerAt(e.getX(), e.getY());
-        if (grab == 0) return false;
-        downX = e.getRawX();
-        downY = e.getRawY();
-        return true;   // the corner is the frame's, not the content's
+        if (e.getActionMasked() == MotionEvent.ACTION_DOWN) {
+            listener.onFocusWindow();
+            grab = edgesAt(e.getX(), e.getY());
+            resizing = false;
+            downX = e.getRawX();
+            downY = e.getRawY();
+            return false;   // a tap here belongs to the content
+        }
+        if (e.getActionMasked() == MotionEvent.ACTION_MOVE && startsResize(e)) {
+            resizing = true;
+            return true;
+        }
+        return false;
+    }
+
+    /** Content that claims the gesture at once (a map, a web page) must not shut out the edges. */
+    @Override
+    public void requestDisallowInterceptTouchEvent(boolean disallow) {
+        if (disallow && grab != 0) return;
+        super.requestDisallowInterceptTouchEvent(disallow);
     }
 
     @Override
     public boolean onTouchEvent(MotionEvent e) {
-        if (grab == 0) return false;
         switch (e.getActionMasked()) {
+            case MotionEvent.ACTION_DOWN:
+                return grab != 0;   // nothing under the finger took it
             case MotionEvent.ACTION_MOVE:
-                listener.onDrag(grab, e.getRawX() - downX, e.getRawY() - downY);
+                if (!resizing) resizing = startsResize(e);
+                if (resizing) listener.onDrag(grab, e.getRawX() - downX, e.getRawY() - downY);
                 return true;
             case MotionEvent.ACTION_UP:
             case MotionEvent.ACTION_CANCEL:
+                if (resizing) listener.onDragEnd();
+                resizing = false;
                 grab = 0;
-                listener.onDragEnd();
                 return true;
             default:
                 return true;

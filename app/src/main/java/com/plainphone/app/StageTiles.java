@@ -74,7 +74,7 @@ final class StageTiles extends ViewGroup {
 
     /**
      * Where a window that started at {@code from} ends up after dragging by {@code dx, dy} pixels:
-     * moving it when {@code grab} is 0, else resizing from the grabbed corner. Edges near the
+     * moving it when {@code grab} is 0, else resizing from the grabbed edges. Edges near the
      * stage's or another window's edge stick to it.
      */
     StageModel.Box drag(View child, StageModel.Box from, int grab, float dx, float dy) {
@@ -99,8 +99,14 @@ final class StageTiles extends ViewGroup {
                 right = clamp(right + dx, left + minW, w);
                 right += stick(child, true, w, right);
             }
-            bottom = clamp(bottom + dy, top + minH, h);
-            bottom += stick(child, false, h, bottom);
+            if ((grab & StageWindowView.TOP) != 0) {
+                top = clamp(top + dy, 0, bottom - minH);
+                top += stick(child, false, h, top);
+            }
+            if ((grab & StageWindowView.BOTTOM) != 0) {
+                bottom = clamp(bottom + dy, top + minH, h);
+                bottom += stick(child, false, h, bottom);
+            }
         }
         return shownAs(new StageModel.Box(left / w, top / h, (right - left) / w, (bottom - top) / h));
     }

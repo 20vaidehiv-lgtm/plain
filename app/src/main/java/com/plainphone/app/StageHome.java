@@ -49,6 +49,9 @@ final class StageHome implements DevService.StateListener, StageLibrary.Host, St
         }
     }
 
+    /** The side of a rail tile: parked windows and the add button are squares. */
+    private static final int RAIL_DP = 56;
+
     private final MainActivity activity;
     private final StageModel model;
     private final Map<String, Window> windows = new LinkedHashMap<>();
@@ -137,7 +140,7 @@ final class StageHome implements DevService.StateListener, StageLibrary.Host, St
         workspace = column;
 
         LinearLayout bar = menuBar();
-        column.addView(bar, new LinearLayout.LayoutParams(StageViews.MATCH, dp(landscape ? 44 : 36)));
+        column.addView(bar, new LinearLayout.LayoutParams(StageViews.MATCH, dp(landscape ? RAIL_DP : 36)));
         glance = new StageGlance(activity, () -> open(StageKind.ART.id, null));
         if (landscape) {
             // The spacer after the computer pill makes way for the rail.
@@ -147,7 +150,7 @@ final class StageHome implements DevService.StateListener, StageLibrary.Host, St
             bar.addView(rail(), 1, p);
             glance.setVisibility(View.GONE);
         } else {
-            column.addView(rail(), spaced(new LinearLayout.LayoutParams(StageViews.MATCH, dp(56))));
+            column.addView(rail(), spaced(new LinearLayout.LayoutParams(StageViews.MATCH, dp(RAIL_DP))));
             column.addView(glance, spaced(new LinearLayout.LayoutParams(StageViews.MATCH, StageViews.WRAP)));
         }
 
@@ -633,7 +636,7 @@ final class StageHome implements DevService.StateListener, StageLibrary.Host, St
         List<String> parked = model.rail;
         for (String id : parked) {
             StageKind k = StageKind.of(id);
-            if (k != null) rail.addView(thumb(k), thumbParams(72));
+            if (k != null) rail.addView(thumb(k), thumbParams(RAIL_DP));
         }
         if (parked.isEmpty()) {
             TextView none = StageViews.text(activity, "Nothing in the rail yet  +", 12, 0xCCFFFFFF, 700);
@@ -645,7 +648,7 @@ final class StageHome implements DevService.StateListener, StageLibrary.Host, St
             FrameLayout add = StageViews.iconButton(activity, StageIcon.PLUS, 0xFFFFFFFF, 17, "Add a window",
                     () -> showAddMenu());
             add.setBackground(addTile());
-            rail.addView(add, thumbParams(52));
+            rail.addView(add, thumbParams(RAIL_DP));
         }
     }
 
@@ -672,7 +675,7 @@ final class StageHome implements DevService.StateListener, StageLibrary.Host, St
         FrameLayout.LayoutParams pp = new FrameLayout.LayoutParams(StageViews.MATCH, StageViews.MATCH);
         pp.setMargins(dp(5), dp(5), dp(5), dp(17));
         t.addView(picture, pp);
-        TextView label = StageViews.line(activity, kind.label, 10.5f, 0xFFFFFFFF, 700);
+        TextView label = StageViews.line(activity, kind.label, 9.5f, 0xFFFFFFFF, 700);
         label.setGravity(Gravity.CENTER);
         label.setBackgroundColor(0x4D000000);
         label.setPadding(dp(3), dp(2), dp(3), dp(2));
