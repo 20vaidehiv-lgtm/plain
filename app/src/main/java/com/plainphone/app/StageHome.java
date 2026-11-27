@@ -72,6 +72,8 @@ final class StageHome implements DevService.StateListener, StageLibrary.Host, St
     private View arrowRight;
     private StageGlance glance;
     private StageTiles tiles;
+    /** Fills the stage while there is no window on it. */
+    private View emptyTile;
     /** The window being dragged, where it started and where it is now. */
     private StageModel.Box dragFrom, dragTo;
     private LinearLayout dock;
@@ -585,6 +587,12 @@ final class StageHome implements DevService.StateListener, StageLibrary.Host, St
                 detach(w.frame);
             }
         }
+        if (emptyTile != null) tiles.removeView(emptyTile);
+        emptyTile = null;
+        if (onStage.isEmpty()) {
+            emptyTile = emptyWindow();
+            tiles.put(emptyTile, StageModel.FULL);
+        }
         List<View> order = new ArrayList<>();
         for (String kind : onStage) {
             Window w = window(kind);
@@ -631,6 +639,46 @@ final class StageHome implements DevService.StateListener, StageLibrary.Host, St
         else glance.refresh();
     }
 
+    /** The tile that stands in for a window when the stage has none. */
+    private View emptyWindow() {
+        LinearLayout box = new LinearLayout(activity);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setGravity(Gravity.CENTER);
+        box.setPadding(dp(12), dp(10), dp(12), dp(10));
+        android.graphics.drawable.GradientDrawable dashed = new android.graphics.drawable.GradientDrawable();
+        dashed.setColor(0x12FFFFFF);
+        dashed.setCornerRadius(dp(16));
+        dashed.setStroke(dp(1.5f), 0x59FFFFFF, dp(6), dp(4));
+        box.setBackground(dashed);
+        box.setOnClickListener(v -> showAddMenu());
+
+        TextView title = StageViews.text(activity, "Empty window", 16, 0xFFFFFFFF, 700);
+        title.setGravity(Gravity.CENTER);
+        box.addView(title);
+        TextView hint = StageViews.text(activity, "Pick what goes here", 12.5f, 0xA6FFFFFF, 500);
+        hint.setGravity(Gravity.CENTER);
+        hint.setPadding(0, dp(5), 0, dp(12));
+        box.addView(hint);
+
+        List<String> offers = new ArrayList<>(model.rail);
+        for (StageKind k : new StageKind[]{StageKind.SHELL, StageKind.PERF, StageKind.NOTES, StageKind.TODO}) {
+            if (!model.windows().contains(k.id)) offers.add(k.id);
+        }
+        FlowLayout chips = new FlowLayout(activity, dp(7), dp(7));
+        for (String id : offers.subList(0, Math.min(6, offers.size()))) {
+            StageKind k = StageKind.of(id);
+            if (k == null) continue;
+            TextView chip = StageViews.text(activity, k.label, 12.5f, 0xFFFFFFFF, 700);
+            chip.setGravity(Gravity.CENTER);
+            chip.setPadding(dp(13), dp(8), dp(13), dp(8));
+            chip.setBackground(StageViews.pressable(activity, 0x29FFFFFF, 0x40FFFFFF, 16));
+            chip.setOnClickListener(v -> open(id, null));
+            chips.addView(chip);
+        }
+        box.addView(chips, new LinearLayout.LayoutParams(StageViews.WRAP, StageViews.WRAP));
+        return box;
+    }
+
     private void renderRail() {
         rail.removeAllViews();
         List<String> parked = model.rail;
@@ -672,13 +720,11 @@ final class StageHome implements DevService.StateListener, StageLibrary.Host, St
         t.setClipToOutline(true);
         View picture = new View(activity);
         picture.setBackground(new StageThumb(activity, kind));
-        FrameLayout.LayoutParams pp = new FrameLayout.LayoutParams(StageViews.MATCH, StageViews.MATCH);
-        pp.setMargins(dp(5), dp(5), dp(5), dp(17));
-        t.addView(picture, pp);
+        // The picture sits in the middle of the square; the name takes the strip under it.
+        t.addView(picture, new FrameLayout.LayoutParams(dp(34), dp(24), Gravity.CENTER));
         TextView label = StageViews.line(activity, kind.label, 9.5f, 0xFFFFFFFF, 700);
         label.setGravity(Gravity.CENTER);
-        label.setBackgroundColor(0x4D000000);
-        label.setPadding(dp(3), dp(2), dp(3), dp(2));
+        label.setPadding(dp(3), 0, dp(3), dp(3));
         t.addView(label, new FrameLayout.LayoutParams(StageViews.MATCH, StageViews.WRAP, Gravity.BOTTOM));
         t.setContentDescription(kind.label + " window");
         t.setOnClickListener(v -> open(kind.id, null));

@@ -62,7 +62,7 @@ final class StageThumb extends Drawable {
             default:
                 gradient(c, kind.top, kind.bottom);
                 int size = Math.round(18 * unit);
-                int left = Math.round((w - size) / 2f), top = Math.round(h * 0.38f - size / 2f);
+                int left = Math.round((w - size) / 2f), top = Math.round((h - size) / 2f);
                 icon.setBounds(left, top, left + size, top + size);
                 icon.draw(c);
                 break;
