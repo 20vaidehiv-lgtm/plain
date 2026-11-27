@@ -28,7 +28,7 @@ import java.util.List;
 import java.util.Map;
 
 /**
- * The Stage home screen: a menu bar, the rail of parked windows, a glance card, two window slots
+ * The Stage home screen: a menu bar, the rail of parked windows, a glance card, the free windows
  * and the dock. It lives inside {@link MainActivity}, the launcher activity, so pressing Home never
  * stacks or rebuilds it.
  *
@@ -49,8 +49,6 @@ final class StageHome implements DevService.StateListener, StageLibrary.Host, St
         }
     }
 
-    private static final float[] SLOT_WEIGHTS = {1.35f, 1f};
-
     private final MainActivity activity;
     private final StageModel model;
     private final Map<String, Window> windows = new LinkedHashMap<>();
@@ -70,8 +68,11 @@ final class StageHome implements DevService.StateListener, StageLibrary.Host, St
     private View arrowLeft;
     private View arrowRight;
     private StageGlance glance;
-    private LinearLayout tiles;
-    private final FrameLayout[] slots = new FrameLayout[StageModel.SLOTS];
+    private StageTiles tiles;
+    /** The "Empty window" tile, in the largest free area. */
+    private View emptyTile;
+    /** The window being dragged, where it started and where it is now. */
+    private StageModel.Box dragFrom, dragTo;
     private LinearLayout dock;
     private StagePopups popups;
     /** The workspace itself, blurred while an overlay or a card is over it. */
@@ -139,7 +140,7 @@ final class StageHome implements DevService.StateListener, StageLibrary.Host, St
 
         LinearLayout bar = menuBar();
         column.addView(bar, new LinearLayout.LayoutParams(StageViews.MATCH, dp(landscape ? 44 : 36)));
-        glance = new StageGlance(activity, () -> open(StageKind.ART.id, -1));
+        glance = new StageGlance(activity, () -> open(StageKind.ART.id, null));
         if (landscape) {
             // The spacer after the computer pill makes way for the rail.
             bar.removeViewAt(1);
@@ -152,11 +153,8 @@ final class StageHome implements DevService.StateListener, StageLibrary.Host, St
             column.addView(glance, spaced(new LinearLayout.LayoutParams(StageViews.MATCH, StageViews.WRAP)));
         }
 
-        tiles = new LinearLayout(activity);
-        for (int i = 0; i < slots.length; i++) {
-            slots[i] = new FrameLayout(activity);
-            tiles.addView(slots[i]);
-        }
+        tiles = new StageTiles(activity);
+        tiles.setTurned(landscape);
         column.addView(tiles, spaced(new LinearLayout.LayoutParams(StageViews.MATCH, 0, 1f)));
 
         dock = new LinearLayout(activity);
@@ -288,7 +286,7 @@ final class StageHome implements DevService.StateListener, StageLibrary.Host, St
         boolean up = bottom > activity.getResources().getDisplayMetrics().heightPixels / 5;
         if (up != keyboardUp) {
             keyboardUp = up;
-            arrangeSlots();
+            arrangeTiles();
         }
     }
 
@@ -410,31 +408,31 @@ final class StageHome implements DevService.StateListener, StageLibrary.Host, St
 
     // ------------------------------------------------------------------ windows
 
-    /** Show a window of {@code kind}, in slot {@code slot} or wherever there is room. */
-    private void open(String kind, int slot) {
+    /** Show a window of {@code kind}, at {@code where} or wherever there is room. */
+    private void open(String kind, StageModel.Box where) {
         StageKind info = StageKind.of(kind);
         if (info == null) return;
         if (model.windows().contains(kind)) {
-            model.open(kind, slot);
+            model.open(kind, where);
             render();
             connectShown();
             return;
         }
         if (info.needsHost()) {
-            chooseComputer("Open " + info.label + " on", host -> openOn(kind, host, slot));
+            chooseComputer("Open " + info.label + " on", host -> openOn(kind, host, where));
         } else if (info.accountKind() != null) {
             chooseAccount(info, account -> {
                 model.extras.put(kind, account);
-                model.open(kind, slot);
+                model.open(kind, where);
                 render();
             });
         } else {
-            model.open(kind, slot);
+            model.open(kind, where);
             render();
         }
     }
 
-    private void openOn(String kind, String hostId, int slot) {
+    private void openOn(String kind, String hostId, StageModel.Box where) {
         boolean move = model.windows().contains(kind) && !hostId.equals(model.hosts.get(kind));
         if (move) {
             // A shell keeps running on the computer it was on.
@@ -447,7 +445,7 @@ final class StageHome implements DevService.StateListener, StageLibrary.Host, St
         }
         model.hosts.put(kind, hostId);
         StageStore.setLastHost(activity, hostId);
-        model.open(kind, slot);
+        model.open(kind, where);
         render();
         connectShown();
         syncConnections();
@@ -503,9 +501,12 @@ final class StageHome implements DevService.StateListener, StageLibrary.Host, St
         StageWindowView frame = new StageWindowView(activity, info, content, body, new StageWindowView.Listener() {
             @Override public void onFocusWindow() { focus(kind); }
             @Override public void onMinimize() { minimize(kind); }
+            @Override public void onMaximize() { maximize(kind); }
+            @Override public void onDrag(int grab, float dx, float dy) { drag(kind, grab, dx, dy); }
+            @Override public void onDragEnd() { dragEnd(kind); }
             @Override public void onTitleHeld() { showWindowMenu(kind); }
             @Override public void onHostChip() {
-                chooseComputer("Move " + info.label + " to", host -> openOn(kind, host, -1));
+                chooseComputer("Move " + info.label + " to", host -> openOn(kind, host, null));
             }
         });
         Window w = new Window(content, frame);
@@ -531,8 +532,38 @@ final class StageHome implements DevService.StateListener, StageLibrary.Host, St
             e.getValue().frame.setFocusedWindow(e.getKey().equals(model.focus));
         }
         Window w = windows.get(kind);
-        if (w != null) w.content.onFocus();
+        if (w != null) {
+            w.frame.bringToFront();
+            w.content.onFocus();
+        }
         refreshPill();
+    }
+
+    private void maximize(String kind) {
+        model.maximize(kind);
+        render();
+        connectShown();
+    }
+
+    /** Follow the finger; the model hears about it when the finger lifts. */
+    private void drag(String kind, int grab, float dx, float dy) {
+        Window w = windows.get(kind);
+        if (w == null || keyboardUp || !model.onStage(kind)) return;
+        if (dragFrom == null) {
+            dragFrom = model.box(kind);
+            if (emptyTile != null) emptyTile.setVisibility(View.INVISIBLE);
+        }
+        dragTo = tiles.drag(w.frame, dragFrom, grab, dx, dy);
+        tiles.put(w.frame, dragTo);
+    }
+
+    private void dragEnd(String kind) {
+        if (dragFrom == null) return;
+        StageModel.Box to = dragTo;
+        dragFrom = dragTo = null;
+        model.place(kind, to);
+        render();
+        connectShown();
     }
 
     // ------------------------------------------------------------------ drawing
@@ -545,11 +576,9 @@ final class StageHome implements DevService.StateListener, StageLibrary.Host, St
                     && (model.hosts.get(kind) == null || DevHost.find(activity, model.hosts.get(kind)) == null));
             if (gone) model.close(kind);   // its computer was unpaired
         }
-        List<Integer> visible = model.visibleSlots();
-        List<String> onStage = new ArrayList<>();
-        for (int i : visible) if (model.slots[i] != null) onStage.add(model.slots[i]);
+        List<String> onStage = model.shown();
 
-        // Take hidden windows off first, so a window can move between slots.
+        // Take parked windows off the stage.
         for (Map.Entry<String, Window> e : windows.entrySet()) {
             Window w = e.getValue();
             if (!onStage.contains(e.getKey()) && w.shown) {
@@ -558,21 +587,21 @@ final class StageHome implements DevService.StateListener, StageLibrary.Host, St
                 detach(w.frame);
             }
         }
-        for (int i = 0; i < slots.length; i++) {
-            String kind = model.slots[i];
-            if (kind == null || !visible.contains(i)) {
-                slots[i].removeAllViews();
-                if (visible.contains(i)) slots[i].addView(emptySlot(i), match());
-                continue;
-            }
+        if (emptyTile != null) tiles.removeView(emptyTile);
+        emptyTile = null;
+        StageModel.Box free = model.freeBox();
+        if (free != null && (onStage.isEmpty() || (free.h >= 0.22f && free.w >= 0.45f))) {
+            emptyTile = emptySlot(onStage.isEmpty() ? null : free);
+            tiles.put(emptyTile, free);
+        }
+        List<View> order = new ArrayList<>();
+        for (String kind : onStage) {
             Window w = window(kind);
             if (w == null) continue;
-            if (w.frame.getParent() != slots[i]) {
-                detach(w.frame);
-                slots[i].removeAllViews();
-                slots[i].addView(w.frame, match());
-            }
+            tiles.put(w.frame, model.box(kind));
+            order.add(w.frame);
             w.frame.setFocusedWindow(kind.equals(model.focus));
+            w.frame.setFilling(model.fills(kind));
             if (!w.shown) {
                 w.shown = true;
                 if (resumed) w.content.onShow();
@@ -582,7 +611,8 @@ final class StageHome implements DevService.StateListener, StageLibrary.Host, St
                 }
             }
         }
-        arrangeSlots();
+        tiles.order(order);
+        arrangeTiles();
         renderRail();
         renderDock();
         refreshPill();
@@ -596,27 +626,10 @@ final class StageHome implements DevService.StateListener, StageLibrary.Host, St
         save();
     }
 
-    /** Size the slots for the layout, and clear the way while the keyboard is up. */
-    private void arrangeSlots() {
-        boolean row = landscape || model.layout == StageModel.SIDE_BY_SIDE;
-        tiles.setOrientation(row ? LinearLayout.HORIZONTAL : LinearLayout.VERTICAL);
-        List<Integer> visible = new ArrayList<>(model.visibleSlots());
-        if (keyboardUp && !row && model.focus != null && model.slotOf(model.focus) >= 0) {
-            visible.clear();
-            visible.add(model.slotOf(model.focus));
-        }
-        for (int i = 0; i < slots.length; i++) {
-            float weight = row ? 1f : SLOT_WEIGHTS[i];
-            LinearLayout.LayoutParams p = row
-                    ? new LinearLayout.LayoutParams(0, StageViews.MATCH, weight)
-                    : new LinearLayout.LayoutParams(StageViews.MATCH, 0, weight);
-            if (i > 0 && visible.size() > 1) {
-                if (row) p.leftMargin = dp(8);
-                else p.topMargin = dp(8);
-            }
-            slots[i].setLayoutParams(p);
-            setShown(slots[i], visible.contains(i));
-        }
+    /** Clear the way while the keyboard is up: the focused window takes the whole stage. */
+    private void arrangeTiles() {
+        Window focused = model.focus == null ? null : windows.get(model.focus);
+        tiles.setSolo(keyboardUp && focused != null && focused.shown ? focused.frame : null);
         setShown(railArea, !keyboardUp);
         setShown(dock, !keyboardUp);
         refreshGlance();
@@ -627,7 +640,8 @@ final class StageHome implements DevService.StateListener, StageLibrary.Host, St
         else glance.refresh();
     }
 
-    private View emptySlot(int slot) {
+    /** The tile offering something for a free area; {@code where} null lets the window choose. */
+    private View emptySlot(StageModel.Box where) {
         LinearLayout box = new LinearLayout(activity);
         box.setOrientation(LinearLayout.VERTICAL);
         box.setGravity(Gravity.CENTER);
@@ -637,7 +651,8 @@ final class StageHome implements DevService.StateListener, StageLibrary.Host, St
         dashed.setCornerRadius(dp(16));
         dashed.setStroke(dp(1.5f), 0x59FFFFFF, dp(6), dp(4));
         box.setBackground(dashed);
-        box.setOnClickListener(v -> showAddMenu(slot));
+        box.setOnClickListener(v -> showAddMenu(where));
+        box.setClipChildren(true);
 
         TextView title = StageViews.text(activity, "Empty window", 16, 0xFFFFFFFF, 700);
         title.setGravity(Gravity.CENTER);
@@ -659,7 +674,7 @@ final class StageHome implements DevService.StateListener, StageLibrary.Host, St
             chip.setGravity(Gravity.CENTER);
             chip.setPadding(dp(13), dp(8), dp(13), dp(8));
             chip.setBackground(StageViews.pressable(activity, 0x29FFFFFF, 0x40FFFFFF, 16));
-            chip.setOnClickListener(v -> open(id, slot));
+            chip.setOnClickListener(v -> open(id, where));
             chips.addView(chip);
         }
         box.addView(chips, new LinearLayout.LayoutParams(StageViews.WRAP, StageViews.WRAP));
@@ -668,7 +683,7 @@ final class StageHome implements DevService.StateListener, StageLibrary.Host, St
 
     private void renderRail() {
         rail.removeAllViews();
-        List<String> parked = model.railItems();
+        List<String> parked = model.rail;
         for (String id : parked) {
             StageKind k = StageKind.of(id);
             if (k != null) rail.addView(thumb(k), thumbParams(72));
@@ -677,11 +692,11 @@ final class StageHome implements DevService.StateListener, StageLibrary.Host, St
             TextView none = StageViews.text(activity, "Nothing in the rail yet  +", 12, 0xCCFFFFFF, 700);
             none.setGravity(Gravity.CENTER);
             none.setBackground(addTile());
-            none.setOnClickListener(v -> showAddMenu(-1));
+            none.setOnClickListener(v -> showAddMenu(null));
             rail.addView(none, new LinearLayout.LayoutParams(0, StageViews.MATCH, 1f));
         } else {
             FrameLayout add = StageViews.iconButton(activity, StageIcon.PLUS, 0xFFFFFFFF, 17, "Add a window",
-                    () -> showAddMenu(-1));
+                    () -> showAddMenu(null));
             add.setBackground(addTile());
             rail.addView(add, thumbParams(52));
         }
@@ -716,7 +731,7 @@ final class StageHome implements DevService.StateListener, StageLibrary.Host, St
         label.setPadding(dp(3), dp(2), dp(3), dp(2));
         t.addView(label, new FrameLayout.LayoutParams(StageViews.MATCH, StageViews.WRAP, Gravity.BOTTOM));
         t.setContentDescription(kind.label + " window");
-        t.setOnClickListener(v -> open(kind.id, -1));
+        t.setOnClickListener(v -> open(kind.id, null));
         t.setOnLongClickListener(v -> {
             showWindowMenu(kind.id);
             return true;
@@ -738,7 +753,7 @@ final class StageHome implements DevService.StateListener, StageLibrary.Host, St
             } else if (kind != null) {
                 tile = StageViews.tile(activity, kind.top, kind.bottom, kind.icon, size);
                 tile.setContentDescription(kind.label);
-                tile.setOnClickListener(v -> open(id, -1));
+                tile.setOnClickListener(v -> open(id, null));
                 tile.setOnLongClickListener(v -> {
                     if (model.windows().contains(id)) showWindowMenu(id);
                     else showDockMenu(id, kind.label);
@@ -828,7 +843,7 @@ final class StageHome implements DevService.StateListener, StageLibrary.Host, St
             boolean live = DevService.isConnected(h.id);
             String detail = h.address() + (current != null && current.id.equals(h.id) ? " · current" : "");
             card.computer(h.label, detail, live ? "connected" : null, live, StageViews.hostColours(i),
-                    () -> openOn(StageKind.SHELL.id, h.id, -1));
+                    () -> openOn(StageKind.SHELL.id, h.id, null));
         }
         card.divider();
         card.action(StageIcon.PLUS, "Pair a computer", null, false,
@@ -875,13 +890,12 @@ final class StageHome implements DevService.StateListener, StageLibrary.Host, St
         for (DevAccount a : accounts) card.action(kind.icon, a.label, null, false, () -> then.on(a.id));
     }
 
-    private void showAddMenu(int slot) {
+    private void showAddMenu(StageModel.Box where) {
         hideKeyboard();
         StagePopups.Card card = popups.bottom("Open a window", null);
         for (StageKind k : StageKind.values()) {
-            int at = model.slotOf(k.id);
-            if (at >= 0 && model.visibleSlots().contains(at)) continue;
-            card.window(k, model.rail.contains(k.id) ? "In the rail" : null, () -> open(k.id, slot));
+            if (model.onStage(k.id)) continue;
+            card.window(k, model.rail.contains(k.id) ? "In the rail" : null, () -> open(k.id, where));
         }
     }
 
@@ -889,35 +903,22 @@ final class StageHome implements DevService.StateListener, StageLibrary.Host, St
         hideKeyboard();
         StageKind info = StageKind.of(kind);
         StagePopups.Card card = popups.bottom(info.label, null);
-        int at = model.slotOf(kind);
-        if (at >= 0 && model.visibleSlots().contains(at)) {
+        if (model.onStage(kind)) {
+            card.action(StageIcon.LAYOUT_SINGLE, model.fills(kind) ? "Restore size" : "Maximise",
+                    model.fills(kind) ? null : "The other windows go to the rail", false, () -> maximize(kind));
             card.action(StageIcon.MINUS, "Minimise", "Keeps running in the rail", false, () -> minimize(kind));
-            if (model.layout != StageModel.SINGLE) {
-                card.action(StageIcon.SYNC, "Swap places", null, false, () -> swap(kind));
-            }
         } else {
-            card.action(info.icon, "Show", null, false, () -> open(kind, -1));
+            card.action(info.icon, "Show", null, false, () -> open(kind, null));
         }
         if (info.needsHost() && DevHost.all(activity).size() > 1) {
             card.action(StageIcon.SERVER, "Move to another computer", null, false,
-                    () -> chooseComputer("Move " + info.label + " to", host -> openOn(kind, host, -1)));
+                    () -> chooseComputer("Move " + info.label + " to", host -> openOn(kind, host, null)));
         }
         if (StageStore.dock(activity).contains(kind)) {
             card.action(StageIcon.GRID, "Remove from dock", null, false, () -> unpin(kind));
         }
         card.action(StageIcon.CLOSE, "Close window",
                 info == StageKind.SHELL ? "Ends the shell session" : null, true, () -> close(kind));
-    }
-
-    /** Exchange the two slots. */
-    private void swap(String kind) {
-        hideKeyboard();
-        String first = model.slots[0];
-        model.slots[0] = model.slots[1];
-        model.slots[1] = first;
-        model.focus(kind);
-        for (FrameLayout slot : slots) slot.removeAllViews();
-        render();
     }
 
     // ------------------------------------------------------------------ apps and search
@@ -982,12 +983,12 @@ final class StageHome implements DevService.StateListener, StageLibrary.Host, St
 
     @Override public void openWindow(StageKind kind) {
         closeOverlay();
-        open(kind.id, -1);
+        open(kind.id, null);
     }
 
     @Override public void openOnComputer(StageKind kind, String hostId) {
         closeOverlay();
-        openOn(kind.id, hostId, -1);
+        openOn(kind.id, hostId, null);
     }
 
     @Override public void showPlace(Place place) {
