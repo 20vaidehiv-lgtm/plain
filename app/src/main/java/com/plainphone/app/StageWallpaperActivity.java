@@ -29,6 +29,12 @@ public class StageWallpaperActivity extends Activity {
             p.leftMargin = p.rightMargin = UiKit.dp(this, 6);
             row.addView(preview(all[i], all[i] == chosen), p);
         }
+        // An odd last preview keeps the width of the others.
+        for (int i = all.length; i % COLUMNS != 0; i++) {
+            LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(0, 1, 1f);
+            p.leftMargin = p.rightMargin = UiKit.dp(this, 6);
+            row.addView(new View(this), p);
+        }
     }
 
     private View preview(StageWallpaper wallpaper, boolean chosen) {

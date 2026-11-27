@@ -18,8 +18,8 @@ public class HomeStyleTest {
     @Test
     public void wallpaperNamesRoundTripAndUnknownOnesGetTheDefault() {
         for (StageWallpaper w : StageWallpaper.values()) assertEquals(w, StageWallpaper.parse(w.name()));
-        assertEquals(StageWallpaper.CONTOUR, StageWallpaper.parse(null));
-        assertEquals(StageWallpaper.CONTOUR, StageWallpaper.parse("MARBLE"));
+        assertEquals(StageWallpaper.ECLIPSE, StageWallpaper.parse(null));
+        assertEquals(StageWallpaper.ECLIPSE, StageWallpaper.parse("MARBLE"));
     }
 
     @Test

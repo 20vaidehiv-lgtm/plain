@@ -5,7 +5,7 @@ Go back in time and turn your smartphones into bricks. Together we will stop doo
 ## Features
 
 - **Plain home screen**: plain and simple home UI, apps not even getting their own icons
-- **Home styles** (Settings, Home style): **Minimal**, the original list, or **Stage**, a workstation look with free windows you drag, resize and maximise (shell, screen mirror, processes, web, notes, to-do, recorder, vault, chess, map, stats and cloud panels), a rail of parked windows, a configurable dock, an app library and search over everything. Stage also themes settings, gates and the keyboard, and has four wallpapers (Contour, Graphite, Dusk ridges, Aurora). If it fails to start twice in a row, home falls back to Minimal
+- **Home styles** (Settings, Home style): **Minimal**, the original list, or **Stage**, a workstation look with free windows you drag, resize and maximise (shell, screen mirror, processes, web, notes, to-do, recorder, vault, chess, map, stats and cloud panels), a rail of parked windows, a configurable dock, an app library and search over everything. Stage also themes settings, gates and the keyboard, and has five wallpapers (Eclipse, Contour, Graphite, Dusk ridges, Aurora). If it fails to start twice in a row, home falls back to Minimal
 - **Flagged-app gating**: countdown before you can use those gross addictive apps
 - **Search**: apps, notes, to-dos, files, contacts and settings in one box. Operators (`"phrase"`, `-word`, `pdf:`, `note:`, `in:week`), a Best match group that learns what you pick, a calculator and unit converter, `todo ...` / `note ...` quick capture, and (opt-in) search inside text, Office, EPUB and PDF files (PDFs with a text layer only)
 

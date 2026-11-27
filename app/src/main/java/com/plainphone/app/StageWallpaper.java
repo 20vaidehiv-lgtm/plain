@@ -2,6 +2,7 @@ package com.plainphone.app;
 
 import android.content.Context;
 import android.graphics.Bitmap;
+import android.graphics.BlurMaskFilter;
 import android.graphics.Canvas;
 import android.graphics.ColorFilter;
 import android.graphics.LinearGradient;
@@ -22,6 +23,7 @@ import java.util.Map;
  * screen and stretched to whatever size they are given.
  */
 enum StageWallpaper {
+    ECLIPSE("Eclipse", "A night sky with the eclipse dipping in from above.", 0xFF000000),
     CONTOUR("Contour", "Deep teal with map contour lines.", 0xFF0B1A1C),
     GRAPHITE("Graphite", "Near-black, one soft light and a fine dot grid.", 0xFF0D0E11),
     DUSK("Dusk ridges", "An evening sky over four hills.", 0xFF1B1530),
@@ -43,7 +45,7 @@ enum StageWallpaper {
     /** The stored name back to a wallpaper; anything unknown is the first. */
     static StageWallpaper parse(String stored) {
         for (StageWallpaper w : values()) if (w.name().equals(stored)) return w;
-        return CONTOUR;
+        return ECLIPSE;
     }
 
     static StageWallpaper current(Context c) {
@@ -108,6 +110,7 @@ enum StageWallpaper {
         c.drawColor(base);
         float sx = width / W, sy = height / H;
         switch (this) {
+            case ECLIPSE: eclipse(c, sx, sy); break;
             case CONTOUR: contour(c, sx, sy); break;
             case GRAPHITE: graphite(c, sx, sy); break;
             case DUSK: dusk(c, sx, sy); break;
@@ -134,6 +137,90 @@ enum StageWallpaper {
         Paint p = smooth();
         p.setShader(new LinearGradient(0, 0, 0, height, colours, stops, Shader.TileMode.CLAMP));
         c.drawRect(0, 0, width, height, p);
+    }
+
+    // Stars repeat in two tiles of different sizes, so they never line up in a grid. Each is
+    // {x, y} as fractions of its tile, then opacity and, for the brighter tile, radius.
+    private static final float[][] BRIGHT = {
+            {.327f, .158f, .78f, 1.3f}, {.535f, .368f, .48f, .8f}, {.047f, .435f, .48f, 1.3f}, {.426f, .82f, .51f, 1.3f},
+            {.625f, .939f, .74f, .8f}, {.967f, .056f, .88f, 1.3f}, {.151f, .125f, .6f, .8f}, {.187f, .58f, .77f, .8f},
+            {.547f, .072f, .48f, 1.3f}, {.677f, .429f, .61f, .8f}, {.454f, .304f, .85f, .8f}, {.249f, .573f, .71f, .8f},
+            {.725f, .292f, .94f, 1.3f}, {.42f, .752f, .53f, .8f}, {.048f, .665f, .83f, .8f}, {.868f, .317f, .8f, .8f}};
+    private static final float[][] FAINT = {
+            {.578f, .457f, .41f}, {.475f, .661f, .2f}, {.644f, .983f, .4f}, {.388f, .665f, .19f}, {.175f, .125f, .2f},
+            {.137f, .253f, .29f}, {.089f, .45f, .33f}, {.813f, .857f, .26f}, {.362f, .877f, .44f}, {.183f, .237f, .24f},
+            {.587f, .267f, .18f}, {.372f, .565f, .44f}, {.515f, .615f, .36f}, {.892f, .774f, .42f}, {.395f, .401f, .21f},
+            {.071f, .076f, .24f}, {.343f, .062f, .18f}, {.109f, .366f, .19f}, {.612f, .156f, .25f}, {.367f, .13f, .41f},
+            {.467f, .484f, .2f}, {.346f, .269f, .4f}};
+
+    /** The sky of the Totality app: stars, a faint haze, and the eclipse just above the top edge. */
+    private static void eclipse(Canvas c, float sx, float sy) {
+        light(c, sx, sy, 40, 700, 300, 0x2B5A6EBE);
+        light(c, sx, sy, 320, 590, 240, 0x1F8C5AAA);
+        light(c, sx, sy, 236, 0, 260, 0x1AFFC896);
+        float unit = Math.min(sx, sy);
+        stars(c, sx, sy, unit, BRIGHT, 410, 330, 60);
+        stars(c, sx, sy, unit, FAINT, 230, 190, 0);
+        sun(c, 236 * sx, -44 * sy, 112 * unit, unit);
+    }
+
+    private static void stars(Canvas c, float sx, float sy, float unit, float[][] tile, int width, int height,
+                              int shift) {
+        Paint star = smooth();
+        for (int top = 0; top < H; top += height) {
+            for (int left = -shift; left < W; left += width) {
+                for (float[] s : tile) {
+                    float x = left + s[0] * width, y = top + s[1] * height;
+                    // None behind the top bar and rail, where one looks like a speck on a label.
+                    if (x < 0 || x > W || y > H || y < 130) continue;
+                    star.setColor(Math.round(s[2] * 255) << 24 | 0xFFFFFF);
+                    c.drawCircle(x * sx, y * sy, (s.length > 3 ? s[3] : 0.75f) * unit, star);
+                }
+            }
+        }
+    }
+
+    /** A black disc with a bright rim, its corona and a few soft rays. */
+    private static void sun(Canvas c, float cx, float cy, float r, float unit) {
+        float reach = r + 150 * unit;
+        float rim = r / reach, step = unit / reach;
+        Paint glow = smooth();
+        glow.setShader(new RadialGradient(cx, cy, reach,
+                new int[]{0x00FFECCD, 0x00FFECCD, 0xB8FFF1DC, 0x57FFE4BE, 0x26FFD6AA, 0x11FFC896, 0x06FFBE8C,
+                        0x00FFBE8C},
+                new float[]{0f, rim - 3 * step, rim + step, rim + 8 * step, rim + 22 * step, rim + 55 * step,
+                        rim + 100 * step, 1f},
+                Shader.TileMode.CLAMP));
+        c.drawCircle(cx, cy, reach, glow);
+
+        // {direction in degrees, half width in degrees, opacity}
+        float[][] rays = {{28, 9, .10f}, {112, 12, .075f}, {196, 8, .09f}, {255, 11, .07f}, {322, 7, .08f}};
+        Paint ray = smooth();
+        ray.setMaskFilter(new BlurMaskFilter(14 * unit, BlurMaskFilter.Blur.NORMAL));
+        Path path = new Path();
+        for (float[] a : rays) {
+            path.rewind();
+            float[][] corners = {{a[0] - a[1] / 3, r}, {a[0] - a[1], r * 2.1f}, {a[0] + a[1], r * 2.1f},
+                    {a[0] + a[1] / 3, r}};
+            for (int i = 0; i < corners.length; i++) {
+                double angle = Math.toRadians(corners[i][0]);
+                float x = cx + (float) Math.cos(angle) * corners[i][1];
+                float y = cy + (float) Math.sin(angle) * corners[i][1];
+                if (i == 0) path.moveTo(x, y);
+                else path.lineTo(x, y);
+            }
+            path.close();
+            ray.setColor(Math.round(a[2] * 255) << 24 | 0xFFE6C8);
+            c.drawPath(path, ray);
+        }
+
+        Paint disc = smooth();
+        disc.setColor(0xFF000000);
+        c.drawCircle(cx, cy, r, disc);
+        disc.setStyle(Paint.Style.STROKE);
+        disc.setStrokeWidth(1.6f * unit);
+        disc.setColor(0xEBFFF4E1);
+        c.drawCircle(cx, cy, r, disc);
     }
 
     private static void contour(Canvas c, float sx, float sy) {
