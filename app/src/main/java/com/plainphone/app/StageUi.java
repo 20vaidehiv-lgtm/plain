@@ -56,6 +56,16 @@ final class StageUi {
         return g;
     }
 
+    /** A text editor as a pale sheet: dark text on frosted white. */
+    static void paper(android.widget.EditText editor) {
+        Context c = editor.getContext();
+        editor.setBackground(glass(c, 0xEBF4F5FB, 0x40FFFFFF, 15));
+        editor.setTextColor(StagePalette.LIGHT.ink);
+        editor.setHintTextColor(StagePalette.LIGHT.dim);
+        int pad = UiKit.dp(c, 16);
+        editor.setPadding(pad, pad, pad, pad);
+    }
+
     /** Soften {@code v} while something floats over it. Android 12 and up; earlier, the dimming
      *  layer on its own does the job. */
     static void blur(android.view.View v, boolean on) {

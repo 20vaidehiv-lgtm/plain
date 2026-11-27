@@ -275,6 +275,10 @@ class UiKit {
             content.setClipToOutline(true);
             body.setMargins(dp(a, 12), dp(a, 4), dp(a, 12), dp(a, 12));
         }
+        if (Skin.cur().stage && content instanceof EditText) {
+            StageUi.paper((EditText) content);
+            body.setMargins(dp(a, 12), dp(a, 4), dp(a, 12), dp(a, 12));
+        }
         col.addView(content, body);
         a.setContentView(col);
     }

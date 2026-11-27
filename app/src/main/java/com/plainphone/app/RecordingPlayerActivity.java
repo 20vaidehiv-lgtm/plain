@@ -217,7 +217,35 @@ public class RecordingPlayerActivity extends Activity {
                 LinearLayout.LayoutParams.WRAP_CONTENT, 1f));
         content.addView(times, tp);
 
+        if (Skin.cur().stage) arrangeForStage(outer, content, times);
         setContentView(outer);
+    }
+
+    /** Stage: the waveform on glass at the top, the times large, and a round play button under them. */
+    private void arrangeForStage(LinearLayout outer, LinearLayout content, LinearLayout times) {
+        outer.setFitsSystemWindows(true);
+        int gap = UiKit.dp(this, 14);
+        content.setPadding(gap, gap / 2, gap, gap);
+        content.removeView(playBtn);
+        meta.setTextColor(Skin.cur().dim);
+        meta.setTextSize(12);
+        meta.setTypeface(StageUi.font(this, 600));
+        meta.setPadding(0, 0, 0, gap / 2);
+        wave.setBackground(StageUi.glass(this, Skin.STAGE.card, Skin.STAGE.outline, 16));
+        wave.setPadding(gap, gap / 2, gap, gap / 2);
+        wave.getLayoutParams().height = UiKit.dp(this, 130);
+        for (int i = 0; i < times.getChildCount(); i++) {
+            TextView t = (TextView) times.getChildAt(i);
+            t.setTextSize(i == 0 ? 28 : 14);
+            t.setTextColor(i == 0 ? Skin.cur().ink : Skin.cur().dim);
+            t.setTypeface(StageUi.mono(this, 700));
+        }
+        playBtn.setTextSize(24);
+        playBtn.setBackground(StageViews.pressable(this, StageUi.VIOLET, StageUi.VIOLET, 38));
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(UiKit.dp(this, 76), UiKit.dp(this, 76));
+        p.gravity = Gravity.CENTER_HORIZONTAL;
+        p.topMargin = UiKit.dp(this, 22);
+        content.addView(playBtn, p);
     }
 
     private TextView smallTime(String s) {

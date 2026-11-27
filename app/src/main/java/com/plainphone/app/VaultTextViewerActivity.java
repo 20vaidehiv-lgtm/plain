@@ -106,6 +106,13 @@ public class VaultTextViewerActivity extends Activity {
         column.addView(scroller, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
 
+        if (Skin.cur().stage) {
+            column.setFitsSystemWindows(true);
+            StageUi.paper(editor);
+            scroller.setFillViewport(true);
+            int side = UiKit.dp(this, 12);
+            ((android.view.ViewGroup.MarginLayoutParams) scroller.getLayoutParams()).setMargins(side, side / 3, side, side);
+        }
         setContentView(column);
         VaultUnlockService.touch(this);
     }

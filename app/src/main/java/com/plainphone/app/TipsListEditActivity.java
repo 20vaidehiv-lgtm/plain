@@ -78,6 +78,14 @@ public class TipsListEditActivity extends Activity {
         root.addView(input, new LinearLayout.LayoutParams(
                 LinearLayout.LayoutParams.MATCH_PARENT, 0, 1f));
 
+        if (Skin.cur().stage) {
+            header.setTextColor(Skin.cur().dim);
+            header.setTypeface(StageUi.font(this, 700));
+            StageUi.paper(input);
+            LinearLayout.LayoutParams p = (LinearLayout.LayoutParams) input.getLayoutParams();
+            int side = UiKit.dp(this, 12);
+            p.setMargins(side, 0, side, side);
+        }
         UiKit.screen(this, quotes ? "Edit quotes" : "Edit tips", root);
 
         input.addTextChangedListener(new TextWatcher() {
