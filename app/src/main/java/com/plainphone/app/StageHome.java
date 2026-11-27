@@ -472,8 +472,13 @@ final class StageHome implements DevService.StateListener, StageLibrary.Host, St
             render();
             syncConnections();
         };
-        if (w == null || w.content.confirmClose()) remove.run();
-        else VaultUi.confirm(activity, "Close " + StageKind.of(kind).label + "?",
+        hideKeyboard();
+        if (StageKind.SHELL.id.equals(kind)) {
+            VaultUi.confirm(activity, "Close the shell?", "This ends the shell session.",
+                    "Close", remove::run, "Keep", null);
+        } else if (w == null || w.content.confirmClose()) {
+            remove.run();
+        } else VaultUi.confirm(activity, "Close " + StageKind.of(kind).label + "?",
                 "It has unsaved changes.", "Close", remove::run, "Keep", null);
     }
 
@@ -505,6 +510,7 @@ final class StageHome implements DevService.StateListener, StageLibrary.Host, St
             @Override public void onFocusWindow() { focus(kind); }
             @Override public void onMinimize() { minimize(kind); }
             @Override public void onMaximize() { maximize(kind); }
+            @Override public void onClose() { close(kind); }
             @Override public void onDrag(int grab, float dx, float dy) { drag(kind, grab, dx, dy); }
             @Override public void onDragEnd() { dragEnd(kind); }
             @Override public void onTitleHeld() { showWindowMenu(kind); }
@@ -726,6 +732,14 @@ final class StageHome implements DevService.StateListener, StageLibrary.Host, St
         label.setGravity(Gravity.CENTER);
         label.setPadding(dp(3), 0, dp(3), dp(3));
         t.addView(label, new FrameLayout.LayoutParams(StageViews.MATCH, StageViews.WRAP, Gravity.BOTTOM));
+        FrameLayout cross = StageViews.iconButton(activity, StageIcon.CLOSE, 0xFFFFFFFF, 8,
+                "Close " + kind.label, () -> close(kind.id));
+        FrameLayout.LayoutParams corner = new FrameLayout.LayoutParams(dp(20), dp(20), Gravity.TOP | Gravity.END);
+        View badge = new View(activity);
+        badge.setBackground(StageUi.glass(activity, 0x80141A30, 0x40FFFFFF, 8));
+        FrameLayout.LayoutParams disc = new FrameLayout.LayoutParams(dp(15), dp(15), Gravity.CENTER);
+        cross.addView(badge, 0, disc);
+        t.addView(cross, corner);
         t.setContentDescription(kind.label + " window");
         t.setOnClickListener(v -> open(kind.id, null));
         t.setOnLongClickListener(v -> {

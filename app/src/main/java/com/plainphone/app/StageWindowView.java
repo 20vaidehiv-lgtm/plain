@@ -12,8 +12,8 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 /**
- * The frame of one window: title bar, optional computer chip, maximise and minimise, and the content
- * below. Drag the title bar to move, any edge or corner to resize; double-tap the bar to maximise,
+ * The frame of one window: title bar, optional computer chip, maximise, minimise and close, and the
+ * content below. Drag the title bar to move, any edge or corner to resize; double-tap the bar to maximise,
  * hold it for the window menu. A tap near an edge still reaches what is under it.
  */
 @SuppressLint({"ViewConstructor", "ClickableViewAccessibility"})
@@ -23,6 +23,7 @@ final class StageWindowView extends LinearLayout {
         void onFocusWindow();
         void onMinimize();
         void onMaximize();
+        void onClose();
         /** The window is being dragged: {@code grab} 0 moves it, else it names the edges held. */
         void onDrag(int grab, float dx, float dy);
         void onDragEnd();
@@ -128,10 +129,13 @@ final class StageWindowView extends LinearLayout {
         FrameLayout maximize = StageViews.iconButton(c, StageIcon.LAYOUT_SINGLE, barIcon, 13,
                 "Maximise " + kind.label, listener::onMaximize);
         maximizeIcon.view = (android.widget.ImageView) maximize.getChildAt(0);
-        bar.addView(maximize, new LayoutParams(dp(34), StageViews.MATCH));
+        bar.addView(maximize, new LayoutParams(dp(32), StageViews.MATCH));
         FrameLayout minimize = StageViews.iconButton(c, StageIcon.MINUS, barIcon, 15,
                 "Minimise " + kind.label, listener::onMinimize);
-        bar.addView(minimize, new LayoutParams(dp(36), StageViews.MATCH));
+        bar.addView(minimize, new LayoutParams(dp(32), StageViews.MATCH));
+        FrameLayout close = StageViews.iconButton(c, StageIcon.CLOSE, barIcon, 13,
+                "Close " + kind.label, listener::onClose);
+        bar.addView(close, new LayoutParams(dp(32), StageViews.MATCH));
         bar.setOnTouchListener(this::onBarTouch);
         addView(bar, new LayoutParams(StageViews.MATCH, dp(36)));
 
