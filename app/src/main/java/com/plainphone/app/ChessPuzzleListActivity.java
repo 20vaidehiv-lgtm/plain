@@ -48,9 +48,10 @@ public class ChessPuzzleListActivity extends Activity implements SelBarHost {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         ListView list = new ListView(this);
-        list.setDivider(new ColorDrawable(0xFF1C1C1C));
+        list.setDivider(new ColorDrawable(Skin.pick(0xFF1C1C1C, 0x1FFFFFFF)));
         list.setDividerHeight(1);
-        list.setCacheColorHint(Color.BLACK);
+        list.setCacheColorHint(ChessStyle.ground());
+        ChessStyle.listCard(list);
         adapter = new BaseAdapter() {
             @Override public int getCount() { return all.size(); }
             @Override public Object getItem(int position) { return all.get(position); }
@@ -170,7 +171,7 @@ public class ChessPuzzleListActivity extends Activity implements SelBarHost {
         boolean sel = selection.contains(p.id);
         TextView title = (TextView) box.getChildAt(0);
         title.setText(ChessBoardView.shortName(p.white) + " vs " + ChessBoardView.shortName(p.black) + (sel ? "  ✓" : ""));
-        title.setTypeface(Fonts.current(this), sel ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
+        title.setTypeface(ChessStyle.font(this), sel ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
         ((TextView) box.getChildAt(1)).setText(p.category + " · " + p.gameSrc);
     }
 
@@ -178,7 +179,7 @@ public class ChessPuzzleListActivity extends Activity implements SelBarHost {
         TextView view = new TextView(this);
         view.setTextSize(size);
         view.setTextColor(color);
-        view.setTypeface(Fonts.current(this));
+        view.setTypeface(ChessStyle.font(this));
         view.setIncludeFontPadding(false);
         return view;
     }

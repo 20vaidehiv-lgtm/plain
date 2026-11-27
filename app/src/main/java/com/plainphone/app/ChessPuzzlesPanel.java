@@ -109,7 +109,7 @@ final class ChessPuzzlesPanel {
 
         jobCard = new LinearLayout(host);
         ((LinearLayout) jobCard).setOrientation(LinearLayout.VERTICAL);
-        jobCard.setBackground(UiKit.rounded(host, Color.BLACK, 0xFF262626, 2f, UiKit.R_MD));
+        jobCard.setBackground(ChessStyle.box(host, Color.BLACK, 0xFF262626, 2f, UiKit.R_MD));
         jobCard.setPadding(UiKit.dp(host, 16), UiKit.dp(host, 14), UiKit.dp(host, 16), UiKit.dp(host, 14));
         LinearLayout.LayoutParams jobLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -117,19 +117,19 @@ final class ChessPuzzlesPanel {
         jobTitle = new TextView(host);
         jobTitle.setText("Generating puzzles");
         jobTitle.setTextColor(Color.WHITE);
-        jobTitle.setTypeface(Fonts.current(host));
+        jobTitle.setTypeface(ChessStyle.font(host));
         jobTitle.setTextSize(13);
         ((LinearLayout) jobCard).addView(jobTitle);
         jobStat = new TextView(host);
         jobStat.setTextColor(0xFF8A8A8A);
-        jobStat.setTypeface(Fonts.current(host));
+        jobStat.setTypeface(ChessStyle.font(host));
         jobStat.setTextSize(12);
         jobStat.setPadding(0, UiKit.dp(host, 6), 0, 0);
         ((LinearLayout) jobCard).addView(jobStat);
         jobStop = new TextView(host);
         jobStop.setText("Stop");
         jobStop.setTextColor(Color.WHITE);
-        jobStop.setTypeface(Fonts.current(host));
+        jobStop.setTypeface(ChessStyle.font(host));
         jobStop.setTextSize(12);
         jobStop.setPadding(0, UiKit.dp(host, 10), 0, 0);
         jobStop.setOnClickListener(v -> { ChessPuzzleJobs.stop(host); refreshHome(); });
@@ -142,7 +142,7 @@ final class ChessPuzzlesPanel {
 
         statLine = new TextView(host);
         statLine.setTextColor(0xFF6E6E6E);
-        statLine.setTypeface(Fonts.current(host));
+        statLine.setTypeface(ChessStyle.font(host));
         statLine.setTextSize(12);
         statLine.setGravity(Gravity.CENTER);
         statLine.setPadding(UiKit.dp(host, 20), UiKit.dp(host, 20), UiKit.dp(host, 20), 0);
@@ -154,10 +154,10 @@ final class ChessPuzzlesPanel {
         TextView row = new TextView(host);
         row.setText(label);
         row.setTextColor(Color.WHITE);
-        row.setTypeface(Fonts.current(host), android.graphics.Typeface.BOLD);
+        row.setTypeface(ChessStyle.font(host), android.graphics.Typeface.BOLD);
         row.setTextSize(16);
         row.setGravity(Gravity.CENTER);
-        row.setBackground(UiKit.pressable(host, Color.BLACK, Color.DKGRAY, 0xFF2C2C2C, 2f, UiKit.R_SM));
+        row.setBackground(ChessStyle.press(host, Color.BLACK, Color.DKGRAY, 0xFF2C2C2C, 2f, UiKit.R_SM));
         row.setOnClickListener(onClick);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, UiKit.dp(host, 56));
@@ -246,7 +246,7 @@ final class ChessPuzzlesPanel {
         box.addView(UiKit.dialogTitle(host, " "));
         TextView randomizeRow = new TextView(host);
         randomizeRow.setTextColor(Color.WHITE);
-        randomizeRow.setTypeface(Fonts.current(host));
+        randomizeRow.setTypeface(ChessStyle.font(host));
         randomizeRow.setTextSize(15);
         randomizeRow.setPadding(48, 28, 48, 28);
         Runnable[] renderRandomize = new Runnable[1];
@@ -262,7 +262,7 @@ final class ChessPuzzlesPanel {
         play.setText("Play");
         play.setTextColor(Color.WHITE);
         play.setTextSize(20);
-        play.setTypeface(Fonts.current(host));
+        play.setTypeface(ChessStyle.font(host));
         play.setPadding(48, 32, 48, 32);
         StateListDrawable playBg = new StateListDrawable();
         playBg.addState(new int[]{android.R.attr.state_pressed}, UiKit.pressedFill());
@@ -280,9 +280,9 @@ final class ChessPuzzlesPanel {
 
     private View pickRow(String label, boolean selected, View.OnClickListener onClick) {
         TextView row = new TextView(host);
-        row.setText((selected ? "[x] " : "[ ] ") + label);
+        row.setText(ChessStyle.mark(selected) + label);
         row.setTextColor(selected ? Color.WHITE : 0xFFB7B7B7);
-        row.setTypeface(Fonts.current(host), selected ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
+        row.setTypeface(ChessStyle.font(host), selected ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
         row.setTextSize(15);
         row.setPadding(48, 24, 48, 24);
         row.setOnClickListener(onClick);
@@ -409,7 +409,7 @@ final class ChessPuzzlesPanel {
         android.app.AlertDialog[] wait = {null};
         TextView status = new TextView(host);
         status.setTextColor(Color.WHITE);
-        status.setTypeface(Fonts.current(host));
+        status.setTypeface(ChessStyle.font(host));
         status.setTextSize(16);
         status.setPadding(UiKit.dp(host, 24), UiKit.dp(host, 20), UiKit.dp(host, 24), UiKit.dp(host, 20));
         status.setText("Connecting to " + pc.label + "\u2026");
@@ -454,7 +454,7 @@ final class ChessPuzzlesPanel {
         row.setText(label);
         row.setTextColor(Color.WHITE);
         row.setTextSize(20);
-        row.setTypeface(Fonts.current(host));
+        row.setTypeface(ChessStyle.font(host));
         row.setPadding(48, 32, 48, 32);
         StateListDrawable bg = new StateListDrawable();
         bg.addState(new int[]{android.R.attr.state_pressed}, UiKit.pressedFill());
@@ -494,18 +494,18 @@ final class ChessPuzzlesPanel {
         // under the board instead, same split as the Board tab (meta block vs. status row).
         solveTitle = new TextView(host);
         solveTitle.setTextColor(Color.WHITE);
-        solveTitle.setTypeface(Fonts.current(host), android.graphics.Typeface.BOLD);
+        solveTitle.setTypeface(ChessStyle.font(host), android.graphics.Typeface.BOLD);
         solveTitle.setTextSize(15);
         row1.addView(solveTitle, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         autoNextPill = new TextView(host);
         autoNextPill.setTextColor(Color.WHITE);
-        autoNextPill.setTypeface(Fonts.current(host));
+        autoNextPill.setTypeface(ChessStyle.font(host));
         autoNextPill.setTextSize(11);
         // START, not CENTER — a fixed-width box still re-centers shorter text ("On") at a
         // different x than longer text ("Off"), so the "Auto-next:" prefix itself visibly
         // slides on every toggle even though the box around it doesn't move.
         autoNextPill.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
-        autoNextPill.setBackground(UiKit.rounded(host, Color.BLACK, 0xFF262626, 2f, UiKit.R_SM));
+        autoNextPill.setBackground(ChessStyle.box(host, Color.BLACK, 0xFF262626, 2f, UiKit.R_SM));
         autoNextPill.setPadding(UiKit.dp(host, 10), UiKit.dp(host, 5), UiKit.dp(host, 10), UiKit.dp(host, 5));
         autoNextPill.setOnClickListener(v -> {
             Config.setChessAutoNextPuzzle(host, !Config.getChessAutoNextPuzzle(host));
@@ -526,12 +526,12 @@ final class ChessPuzzlesPanel {
         row2Lp.topMargin = UiKit.dp(host, 4);
         solveMeta = new TextView(host);
         solveMeta.setTextColor(0xFF8A8A8A);
-        solveMeta.setTypeface(Fonts.current(host));
+        solveMeta.setTypeface(ChessStyle.font(host));
         solveMeta.setTextSize(12);
         row2.addView(solveMeta, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         solveCounter = new TextView(host);
         solveCounter.setTextColor(0xFF6E6E6E);
-        solveCounter.setTypeface(Fonts.current(host));
+        solveCounter.setTypeface(ChessStyle.font(host));
         solveCounter.setTextSize(11);
         row2.addView(solveCounter, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
@@ -558,7 +558,7 @@ final class ChessPuzzlesPanel {
         statusRow.setPadding(48, UiKit.dp(host, 16), 48, UiKit.dp(host, 12));
         statusLine = new TextView(host);
         statusLine.setTextColor(Color.WHITE);
-        statusLine.setTypeface(Fonts.current(host));
+        statusLine.setTypeface(ChessStyle.font(host));
         statusLine.setTextSize(17);
         statusRow.addView(statusLine, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         int iconBoxDp = 18;
@@ -593,7 +593,7 @@ final class ChessPuzzlesPanel {
         for (int i = 0; i < engineLines.length; i++) {
             TextView line = new TextView(host);
             line.setTextColor(0xFF8FBF8F);
-            line.setTypeface(Fonts.current(host));
+            line.setTypeface(ChessStyle.font(host));
             line.setTextSize(13);
             line.setPadding(48, 0, 48, 0);
             line.setSingleLine(true);
@@ -618,7 +618,7 @@ final class ChessPuzzlesPanel {
 
         LinearLayout toolGroup = new LinearLayout(host);
         toolGroup.setOrientation(LinearLayout.HORIZONTAL);
-        toolGroup.setBackground(UiKit.rounded(host, Color.BLACK, 0xFF262626, 2f, UiKit.R_SM));
+        toolGroup.setBackground(ChessStyle.box(host, Color.BLACK, 0xFF262626, 2f, UiKit.R_SM));
         UiKit.clipRounded(host, toolGroup, UiKit.R_SM);
         LinearLayout.LayoutParams toolLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -645,7 +645,7 @@ final class ChessPuzzlesPanel {
         TextView back = new TextView(host);
         back.setText("← Puzzles home");
         back.setTextColor(0xFF8A8A8A);
-        back.setTypeface(Fonts.current(host));
+        back.setTypeface(ChessStyle.font(host));
         back.setTextSize(13);
         back.setGravity(Gravity.CENTER);
         back.setPadding(48, UiKit.dp(host, 18), 48, 0);
@@ -659,12 +659,12 @@ final class ChessPuzzlesPanel {
         TextView t = new TextView(host);
         t.setText(label);
         t.setGravity(Gravity.CENTER);
-        t.setTextColor(primary ? Color.BLACK : Color.WHITE);
-        t.setTypeface(Fonts.current(host), primary ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
+        t.setTextColor(primary ? ChessStyle.onAccent() : Color.WHITE);
+        t.setTypeface(ChessStyle.font(host), primary ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
         t.setTextSize(14);
         t.setBackground(primary
-                ? UiKit.rounded(host, Color.WHITE, 0, 0f, UiKit.R_SM)
-                : UiKit.pressable(host, Color.BLACK, Color.DKGRAY, 0xFF333333, 2f, UiKit.R_SM));
+                ? ChessStyle.box(host, Color.WHITE, 0, 0f, UiKit.R_SM)
+                : ChessStyle.press(host, Color.BLACK, Color.DKGRAY, 0xFF333333, 2f, UiKit.R_SM));
         return t;
     }
 
@@ -673,7 +673,7 @@ final class ChessPuzzlesPanel {
      *  changes the pill's measured width. */
     private int autoNextPillWidth() {
         android.graphics.Paint p = new android.graphics.Paint();
-        p.setTypeface(Fonts.current(host));
+        p.setTypeface(ChessStyle.font(host));
         p.setTextSize(android.util.TypedValue.applyDimension(
                 android.util.TypedValue.COMPLEX_UNIT_SP, 11f, host.getResources().getDisplayMetrics()));
         float widest = Math.max(p.measureText("Auto-next: On"), p.measureText("Auto-next: Off"));
@@ -694,7 +694,7 @@ final class ChessPuzzlesPanel {
             button.setText(labels[i]);
             button.setTextSize(18);
             button.setTextColor(Color.WHITE);
-            button.setTypeface(Fonts.current(host));
+            button.setTypeface(ChessStyle.font(host));
             button.setIncludeFontPadding(false);
             button.setGravity(Gravity.CENTER);
             button.setOnClickListener(v -> {
@@ -705,6 +705,7 @@ final class ChessPuzzlesPanel {
             });
             transport.addView(button, new LinearLayout.LayoutParams(0, UiKit.dp(host, 34), 1f));
         }
+        ChessStyle.transport(transport);
         return transport;
     }
 
@@ -713,7 +714,7 @@ final class ChessPuzzlesPanel {
         t.setText(label);
         t.setGravity(Gravity.CENTER);
         t.setTextColor(0xFFDADADA);
-        t.setTypeface(Fonts.current(host));
+        t.setTypeface(ChessStyle.font(host));
         t.setTextSize(13);
         t.setPadding(0, UiKit.dp(host, 14), 0, UiKit.dp(host, 14));
         t.setOnClickListener(onClick);

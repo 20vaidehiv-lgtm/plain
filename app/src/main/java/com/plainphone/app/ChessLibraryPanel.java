@@ -111,11 +111,11 @@ final class ChessLibraryPanel {
         LinearLayout searchBox = new LinearLayout(host);
         searchBox.setOrientation(LinearLayout.HORIZONTAL);
         searchBox.setGravity(Gravity.CENTER_VERTICAL);
-        searchBox.setBackground(UiKit.rounded(host, Color.BLACK, Color.WHITE, 2f, UiKit.R_SM));
+        searchBox.setBackground(ChessStyle.box(host, Color.BLACK, Color.WHITE, 2f, UiKit.R_SM));
         search = new EditText(host);
         search.setBackground(null);
         search.setTextColor(Color.WHITE);
-        search.setTypeface(Fonts.current(host));
+        search.setTypeface(ChessStyle.font(host));
         search.setHint("Search players, event…");
         search.setHintTextColor(0xFF6E6E6E);
         search.setSingleLine(true);
@@ -138,14 +138,14 @@ final class ChessLibraryPanel {
         countLine = new TextView(host);
         countLine.setTextColor(0xFF6E6E6E);
         countLine.setTextSize(12);
-        countLine.setTypeface(Fonts.current(host));
+        countLine.setTypeface(ChessStyle.font(host));
         countLine.setPadding(UiKit.dp(host, 24), 0, UiKit.dp(host, 24), UiKit.dp(host, 12));
         root.addView(countLine);
 
         ListView list = new ListView(host);
-        list.setDivider(new ColorDrawable(0xFF1C1C1C));
+        list.setDivider(new ColorDrawable(Skin.pick(0xFF1C1C1C, 0x1FFFFFFF)));
         list.setDividerHeight(1);
-        list.setCacheColorHint(Color.BLACK);
+        list.setCacheColorHint(ChessStyle.ground());
         adapter = new BaseAdapter() {
             @Override public int getCount() { return rows.size(); }
             @Override public Object getItem(int position) { return rows.get(position); }
@@ -202,6 +202,12 @@ final class ChessLibraryPanel {
         });
         root.addView(list, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        if (Skin.cur().stage) {   // the games on one card, as tall as the rows showing
+            list.setBackground(StageCards.listCard(list));
+            list.setClipToOutline(true);
+            LinearLayout.LayoutParams card = (LinearLayout.LayoutParams) list.getLayoutParams();
+            card.setMargins(UiKit.dp(host, 12), 0, UiKit.dp(host, 12), UiKit.dp(host, 8));
+        }
 
         selectBar = buildSelectBar();
         root.addView(selectBar);
@@ -241,7 +247,7 @@ final class ChessLibraryPanel {
     private View buildJobCard() {
         LinearLayout card = new LinearLayout(host);
         card.setOrientation(LinearLayout.VERTICAL);
-        card.setBackground(UiKit.rounded(host, Color.BLACK, 0xFF262626, 2f, UiKit.R_MD));
+        card.setBackground(ChessStyle.box(host, Color.BLACK, 0xFF262626, 2f, UiKit.R_MD));
         card.setPadding(UiKit.dp(host, 16), UiKit.dp(host, 14), UiKit.dp(host, 16), UiKit.dp(host, 14));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
@@ -250,13 +256,13 @@ final class ChessLibraryPanel {
         jobTitle = new TextView(host);
         jobTitle.setText("Importing PGN");
         jobTitle.setTextColor(Color.WHITE);
-        jobTitle.setTypeface(Fonts.current(host));
+        jobTitle.setTypeface(ChessStyle.font(host));
         jobTitle.setTextSize(13);
         card.addView(jobTitle);
 
         jobStat = new TextView(host);
         jobStat.setTextColor(0xFF8A8A8A);
-        jobStat.setTypeface(Fonts.current(host));
+        jobStat.setTypeface(ChessStyle.font(host));
         jobStat.setTextSize(12);
         jobStat.setPadding(0, UiKit.dp(host, 6), 0, 0);
         card.addView(jobStat);
@@ -264,7 +270,7 @@ final class ChessLibraryPanel {
         jobStop = new TextView(host);
         jobStop.setText("Stop");
         jobStop.setTextColor(Color.WHITE);
-        jobStop.setTypeface(Fonts.current(host));
+        jobStop.setTypeface(ChessStyle.font(host));
         jobStop.setTextSize(12);
         jobStop.setPadding(0, UiKit.dp(host, 10), 0, 0);
         jobStop.setOnClickListener(v -> { ChessImportJobs.stop(host); refreshJobCard(); });
@@ -411,9 +417,9 @@ final class ChessLibraryPanel {
         box.addView(titleRow);
 
         EditText filterSearch = new EditText(host);
-        filterSearch.setBackground(UiKit.rounded(host, Color.BLACK, Color.WHITE, 2f, UiKit.R_SM));
+        filterSearch.setBackground(ChessStyle.box(host, Color.BLACK, Color.WHITE, 2f, UiKit.R_SM));
         filterSearch.setTextColor(Color.WHITE);
-        filterSearch.setTypeface(Fonts.current(host));
+        filterSearch.setTypeface(ChessStyle.font(host));
         filterSearch.setHint("Search");
         filterSearch.setHintTextColor(0xFF6E6E6E);
         filterSearch.setSingleLine(true);
@@ -453,9 +459,9 @@ final class ChessLibraryPanel {
                 if (!q.isEmpty() && !value.toLowerCase(Locale.ROOT).contains(q)) continue;
                 boolean sel = t.selected.contains(value);
                 TextView row = new TextView(host);
-                row.setText((sel ? "[x] " : "[ ] ") + value);
+                row.setText(ChessStyle.mark(sel) + value);
                 row.setTextColor(sel ? Color.WHITE : 0xFFB7B7B7);
-                row.setTypeface(Fonts.current(host), sel ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
+                row.setTypeface(ChessStyle.font(host), sel ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
                 row.setTextSize(15);
                 row.setPadding(UiKit.dp(host, 16), UiKit.dp(host, 10), UiKit.dp(host, 16), UiKit.dp(host, 10));
                 row.setOnClickListener(v -> {
@@ -472,14 +478,14 @@ final class ChessLibraryPanel {
                 boolean on = idx == activeTab[0];
                 TextView t = new TextView(host);
                 t.setText(tabs[i].label);
-                t.setTypeface(Fonts.current(host));
+                t.setTypeface(ChessStyle.font(host));
                 t.setTextSize(13);
                 t.setGravity(Gravity.CENTER);
                 t.setPadding(0, UiKit.dp(host, 8), 0, UiKit.dp(host, 8));
                 t.setBackground(on
-                        ? UiKit.rounded(host, Color.WHITE, 0, 0f, UiKit.R_SM)
-                        : UiKit.rounded(host, Color.BLACK, 0xFF2C2C2C, 2f, UiKit.R_SM));
-                t.setTextColor(on ? Color.BLACK : Color.WHITE);
+                        ? ChessStyle.box(host, Color.WHITE, 0, 0f, UiKit.R_SM)
+                        : ChessStyle.box(host, Color.BLACK, 0xFF2C2C2C, 2f, UiKit.R_SM));
+                t.setTextColor(on ? ChessStyle.onAccent() : Color.WHITE);
                 t.setOnClickListener(v -> { activeTab[0] = idx; renderTabs[0].run(); renderList[0].run(); });
                 LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
                 if (idx > 0) lp.leftMargin = UiKit.dp(host, 6);
@@ -511,7 +517,7 @@ final class ChessLibraryPanel {
         row.setText("Done");
         row.setTextColor(Color.WHITE);
         row.setTextSize(18);
-        row.setTypeface(Fonts.current(host));
+        row.setTypeface(ChessStyle.font(host));
         row.setGravity(Gravity.CENTER);
         row.setPadding(48, 28, 48, 28);
         StateListDrawable bg = new StateListDrawable();
@@ -532,7 +538,7 @@ final class ChessLibraryPanel {
         ImageView kebab = new ImageView(host);
         kebab.setImageResource(R.drawable.ic_kebab);
         kebab.setScaleType(ImageView.ScaleType.CENTER_INSIDE);
-        kebab.setBackground(UiKit.pressable(host, Color.TRANSPARENT, Color.DKGRAY, 0, 0f, 4f));
+        kebab.setBackground(ChessStyle.press(host, Color.TRANSPARENT, Color.DKGRAY, 0, 0f, 4f));
         return kebab;
     }
 
@@ -541,7 +547,7 @@ final class ChessLibraryPanel {
         icon.setImageDrawable(host.getResources().getDrawable(drawableRes, host.getTheme()));
         icon.setScaleType(android.widget.ImageView.ScaleType.CENTER_INSIDE);
         icon.setContentDescription(description);
-        icon.setBackground(UiKit.pressable(host, Color.BLACK, Color.DKGRAY, 0xFF262626, 2f, UiKit.R_SM));
+        icon.setBackground(ChessStyle.press(host, Color.BLACK, Color.DKGRAY, 0xFF262626, 2f, UiKit.R_SM));
         icon.setOnClickListener(onClick);
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(UiKit.dp(host, 36), UiKit.dp(host, 36));
         lp.leftMargin = UiKit.dp(host, 6);
@@ -578,7 +584,7 @@ final class ChessLibraryPanel {
     private void bindRow(View row, ChessLibrary.Entry e) {
         LinearLayout box = (LinearLayout) row;
         LinearLayout lines = (LinearLayout) box.getChildAt(0);
-        String marker = selectMode ? (selectedIds.contains(e.id) ? "[x] " : "[ ] ") : "";
+        String marker = selectMode ? ChessStyle.mark(selectedIds.contains(e.id)) : "";
         ((TextView) lines.getChildAt(0)).setText(marker + ChessBoardView.shortName(e.white) + " vs " + ChessBoardView.shortName(e.black));
         ((TextView) lines.getChildAt(1)).setText(e.event + " · " + e.date);
         ((TextView) box.getChildAt(1)).setText(e.result);
@@ -742,9 +748,9 @@ final class ChessLibraryPanel {
         box.addView(UiKit.dialogTitle(host, "New PGN"));
 
         EditText input = new EditText(host);
-        input.setBackground(UiKit.rounded(host, Color.BLACK, Color.WHITE, 2f, UiKit.R_SM));
+        input.setBackground(ChessStyle.box(host, Color.BLACK, Color.WHITE, 2f, UiKit.R_SM));
         input.setTextColor(Color.WHITE);
-        input.setTypeface(Fonts.current(host));
+        input.setTypeface(ChessStyle.font(host));
         input.setSingleLine(true);
         input.setPadding(UiKit.dp(host, 14), UiKit.dp(host, 10), UiKit.dp(host, 14), UiKit.dp(host, 10));
         LinearLayout.LayoutParams inputLp = new LinearLayout.LayoutParams(
@@ -783,7 +789,7 @@ final class ChessLibraryPanel {
         wrap.setOrientation(LinearLayout.VERTICAL);
 
         View topBorder = new View(host);
-        topBorder.setBackgroundColor(0xFF333333);
+        topBorder.setBackgroundColor(Skin.pick(0xFF333333, 0x26FFFFFF));
         wrap.addView(topBorder, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 1));
 
         LinearLayout row = new LinearLayout(host);
@@ -801,7 +807,7 @@ final class ChessLibraryPanel {
         LinearLayout lines = new LinearLayout(host);
         lines.setOrientation(LinearLayout.VERTICAL);
         TextView title = text(15, Color.WHITE);
-        title.setTypeface(Fonts.current(host), android.graphics.Typeface.BOLD);
+        title.setTypeface(ChessStyle.font(host), android.graphics.Typeface.BOLD);
         lines.addView(title);
         TextView meta = text(11, 0xFF6E6E6E);
         meta.setPadding(0, UiKit.dp(host, 3), 0, 0);
@@ -813,7 +819,7 @@ final class ChessLibraryPanel {
         wrap.addView(row);
 
         View bottomBorder = new View(host);
-        bottomBorder.setBackgroundColor(0xFF333333);
+        bottomBorder.setBackgroundColor(Skin.pick(0xFF333333, 0x26FFFFFF));
         wrap.addView(bottomBorder, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 1));
 
         return wrap;
@@ -881,9 +887,9 @@ final class ChessLibraryPanel {
         box.addView(UiKit.dialogTitle(host, "Rename PGN"));
 
         EditText input = new EditText(host);
-        input.setBackground(UiKit.rounded(host, Color.BLACK, Color.WHITE, 2f, UiKit.R_SM));
+        input.setBackground(ChessStyle.box(host, Color.BLACK, Color.WHITE, 2f, UiKit.R_SM));
         input.setTextColor(Color.WHITE);
-        input.setTypeface(Fonts.current(host));
+        input.setTypeface(ChessStyle.font(host));
         input.setSingleLine(true);
         input.setText(source);
         input.setSelection(source.length());
@@ -933,7 +939,7 @@ final class ChessLibraryPanel {
         TextView view = new TextView(host);
         view.setTextSize(size);
         view.setTextColor(color);
-        view.setTypeface(Fonts.current(host));
+        view.setTypeface(ChessStyle.font(host));
         view.setIncludeFontPadding(false);
         return view;
     }

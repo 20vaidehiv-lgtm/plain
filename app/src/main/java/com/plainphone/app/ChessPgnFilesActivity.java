@@ -52,9 +52,10 @@ public class ChessPgnFilesActivity extends Activity implements SelBarHost {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
         list = new ListView(this);
-        list.setDivider(new ColorDrawable(0xFF1C1C1C));
+        list.setDivider(new ColorDrawable(Skin.pick(0xFF1C1C1C, 0x1FFFFFFF)));
         list.setDividerHeight(1);
-        list.setCacheColorHint(Color.BLACK);
+        list.setCacheColorHint(ChessStyle.ground());
+        ChessStyle.listCard(list);
         adapter = new BaseAdapter() {
             @Override public int getCount() { return all.size(); }
             @Override public Object getItem(int position) { return all.get(position); }
@@ -191,7 +192,7 @@ public class ChessPgnFilesActivity extends Activity implements SelBarHost {
         TextView name = (TextView) box.getChildAt(0);
         name.setText(s.label + "  (" + s.gameCount + (s.gameCount == 1 ? " game)" : " games)")
                 + (sel ? "  ✓" : ""));
-        name.setTypeface(Fonts.current(this), sel ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
+        name.setTypeface(ChessStyle.font(this), sel ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
         String imported = s.importedAt > 0
                 ? android.text.format.DateFormat.getMediumDateFormat(this).format(new java.util.Date(s.importedAt))
                 : "";
@@ -204,7 +205,7 @@ public class ChessPgnFilesActivity extends Activity implements SelBarHost {
         TextView view = new TextView(this);
         view.setTextSize(size);
         view.setTextColor(color);
-        view.setTypeface(Fonts.current(this));
+        view.setTypeface(ChessStyle.font(this));
         view.setIncludeFontPadding(false);
         return view;
     }

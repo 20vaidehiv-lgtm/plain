@@ -257,6 +257,7 @@ public class MainActivity extends Activity implements SelectionHost, SearchEngin
     @Override
     protected void onActivityResult(int requestCode, int resultCode, Intent data) {
         super.onActivityResult(requestCode, resultCode, data);
+        if (handleChessResult(requestCode, resultCode, data)) return;
         if (stage != null) {
             stage.activityResult(requestCode, resultCode, data);
             return;
@@ -295,7 +296,16 @@ public class MainActivity extends Activity implements SelectionHost, SearchEngin
             if (resultCode == RESULT_OK && action != null && VaultSession.get().isUnlocked()) {
                 action.run();
             }
-        } else if (requestCode == REQUEST_CHESS_IMPORT) {
+        }
+    }
+
+    /** Results of the chess file pickers, which the classic list and Stage's chess page share. */
+    private boolean handleChessResult(int requestCode, int resultCode, Intent data) {
+        if (requestCode < REQUEST_CHESS_IMPORT || requestCode > REQUEST_CHESS_EXPORT_SELECTED
+                || chessBoard == null) {
+            return false;
+        }
+        if (requestCode == REQUEST_CHESS_IMPORT) {
             handleChessImport(resultCode, data);
         } else if (requestCode == REQUEST_CHESS_EXPORT) {
             handleChessExport(resultCode, data);
@@ -303,9 +313,28 @@ public class MainActivity extends Activity implements SelectionHost, SearchEngin
             handleChessLibraryPick(resultCode, data);
         } else if (requestCode == REQUEST_CHESS_EXPORT_SOURCE) {
             handleChessExportSource(resultCode, data);
-        } else if (requestCode == REQUEST_CHESS_EXPORT_SELECTED) {
+        } else {
             handleChessExportSelected(resultCode, data);
         }
+        return true;
+    }
+
+    void openStageChessPage() {
+        if (stage != null) stage.openChess();
+    }
+
+    /** The board, puzzles and library for Stage to show on a page of its own. */
+    View stageChessPage() {
+        if (chessPanel == null) chessPanel = buildChessPanel();
+        if (chessPanel.getParent() != null) ((ViewGroup) chessPanel.getParent()).removeView(chessPanel);
+        chessPanel.setVisibility(View.VISIBLE);
+        return chessPanel;
+    }
+
+    /** Re-read what may have changed while another screen was in front of the chess page. */
+    void stageChessShown() {
+        if (chessActiveTab == 1) chessPuzzlesPanel.onShown();
+        if (chessActiveTab == 2) chessLibraryPanel.refresh();
     }
 
     /** Unlock the vault without leaving this screen, then run {@code action}. */
@@ -1397,7 +1426,7 @@ public class MainActivity extends Activity implements SelectionHost, SearchEngin
         LinearLayout lines = new LinearLayout(this);
         lines.setOrientation(LinearLayout.VERTICAL);
         chessMetaPlayers = chessText("", 15, Color.WHITE);
-        chessMetaPlayers.setTypeface(Fonts.current(this), android.graphics.Typeface.BOLD);
+        chessMetaPlayers.setTypeface(ChessStyle.font(this), android.graphics.Typeface.BOLD);
         chessMetaEvent = chessText("", 12, Color.GRAY);
         chessMetaOpening = chessText("", 12, Color.GRAY);
         lines.addView(chessMetaPlayers);
@@ -1406,7 +1435,7 @@ public class MainActivity extends Activity implements SelectionHost, SearchEngin
         chessMetaBlock.addView(lines, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
         chessMetaResult = chessText("", 12, Color.WHITE);
-        chessMetaResult.setBackground(UiKit.rounded(this, Color.BLACK, 0xFF333333, 2f, UiKit.R_SM));
+        chessMetaResult.setBackground(ChessStyle.box(this, Color.BLACK, 0xFF333333, 2f, UiKit.R_SM));
         chessMetaResult.setPadding(UiKit.dp(this, 10), UiKit.dp(this, 3), UiKit.dp(this, 10), UiKit.dp(this, 3));
         chessMetaBlock.addView(chessMetaResult);
         return chessMetaBlock;
@@ -1428,7 +1457,7 @@ public class MainActivity extends Activity implements SelectionHost, SearchEngin
         chessPgnRow.addView(chessPgnStepper, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
         chessPgnSourceChip = chessText("", 12, Color.WHITE);
-        chessPgnSourceChip.setBackground(UiKit.pressable(this, Color.BLACK, Color.DKGRAY, 0xFF262626, 2f, UiKit.R_SM));
+        chessPgnSourceChip.setBackground(ChessStyle.press(this, Color.BLACK, Color.DKGRAY, 0xFF262626, 2f, UiKit.R_SM));
         chessPgnSourceChip.setPadding(UiKit.dp(this, 10), UiKit.dp(this, 4), UiKit.dp(this, 10), UiKit.dp(this, 4));
         chessPgnSourceChip.setOnClickListener(v -> {
             if (chessCurrentEntry == null) return;
@@ -1501,7 +1530,7 @@ public class MainActivity extends Activity implements SelectionHost, SearchEngin
     private View buildChessPanel() {
         LinearLayout root = new LinearLayout(this);
         root.setOrientation(LinearLayout.VERTICAL);
-        root.setBackgroundColor(Color.BLACK);
+        root.setBackgroundColor(ChessStyle.ground());
 
         LinearLayout tabs = new LinearLayout(this);
         tabs.setOrientation(LinearLayout.HORIZONTAL);
@@ -1572,9 +1601,9 @@ public class MainActivity extends Activity implements SelectionHost, SearchEngin
         for (int i = 0; i < chessTabButtons.length; i++) {
             boolean on = i == chessActiveTab;
             chessTabButtons[i].setBackground(on
-                    ? UiKit.rounded(this, Color.WHITE, 0, 0f, UiKit.R_SM)
-                    : UiKit.rounded(this, Color.BLACK, 0xFF2C2C2C, 2f, UiKit.R_SM));
-            chessTabButtons[i].setTextColor(on ? Color.BLACK : Color.WHITE);
+                    ? ChessStyle.box(this, Color.WHITE, 0, 0f, UiKit.R_SM)
+                    : ChessStyle.box(this, Color.BLACK, 0xFF2C2C2C, 2f, UiKit.R_SM));
+            chessTabButtons[i].setTextColor(on ? ChessStyle.onAccent() : Color.WHITE);
         }
     }
 
@@ -1599,7 +1628,7 @@ public class MainActivity extends Activity implements SelectionHost, SearchEngin
     private View buildChessBoardTabContent() {
         ScrollView panel = new ScrollView(this);
         panel.setFillViewport(true);
-        panel.setBackgroundColor(Color.BLACK);
+        panel.setBackgroundColor(ChessStyle.ground());
         LinearLayout content = new LinearLayout(this);
         content.setOrientation(LinearLayout.VERTICAL);
         content.setGravity(Gravity.CENTER_HORIZONTAL);
@@ -1611,8 +1640,14 @@ public class MainActivity extends Activity implements SelectionHost, SearchEngin
         chessAutoResize = Config.getChessAutoResize(this);
 
         chessBoard = new ChessBoardView(this, this::updateChessHomeUi, this::updateChessEngineLinesOnly);
+        // Stage starts on the colours its chess window uses, unless others were picked.
+        boolean blue = Skin.cur().stage && "Grey".equals(chessSelectedBoard);
+        if (blue) {
+            chessSelectedBoard = "Slate Study";
+            chessSelectedPieces = "neo";
+        }
         chessBoard.setPieceTheme(chessSelectedPieces);
-        chessBoard.setBoardTheme("grey");
+        chessBoard.setBoardTheme(blue ? "default" : "grey");
         UiKit.clipRounded(this, chessBoard, UiKit.R_SM);
 
         content.addView(buildChessMetaBlock(), new LinearLayout.LayoutParams(
@@ -1738,6 +1773,7 @@ public class MainActivity extends Activity implements SelectionHost, SearchEngin
             });
             transport.addView(button, new LinearLayout.LayoutParams(0, UiKit.dp(this, 34), 1f));
         }
+        ChessStyle.transport(transport);
         chessFixedRows.addView(transport);
         chessFixedRows.addView(chessRule(), new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 1));
 
@@ -1790,7 +1826,7 @@ public class MainActivity extends Activity implements SelectionHost, SearchEngin
     private void resizeChessBoardIfNeeded() {
         if (chessBoard == null || chessFixedRows == null) return;
         if (chessPanel == null || chessPanel.getVisibility() != View.VISIBLE) return;
-        if (homeFocusSink == null || homeFocusSink.getHeight() <= 0) return;
+        if (chessViewportPx() <= 0) return;
         if (chessOtherRowsFixedPx() <= 0) return;
         boolean puzzleSizing = chessPuzzleSizing();
 
@@ -1854,6 +1890,12 @@ public class MainActivity extends Activity implements SelectionHost, SearchEngin
         return chessPuzzleSizing() ? chessBoardTabRowsH : h;
     }
 
+    /** The height the chess section has to fit its board in: the classic home, or Stage's page. */
+    private int chessViewportPx() {
+        View frame = homeFocusSink != null ? homeFocusSink : chessPanel;
+        return frame == null ? 0 : frame.getHeight();
+    }
+
     /** The auto-fit board width for a given (possibly simulated, not necessarily the header's
      *  actual current) {@code simulatedHeaderOffset} — used both for the real, continuously
      *  dragged header position and to work out the two fixed endpoints
@@ -1861,7 +1903,7 @@ public class MainActivity extends Activity implements SelectionHost, SearchEngin
     private int chessAutoFitFor(float simulatedHeaderOffset) {
         int otherRowsH = chessOtherRowsFixedPx() + UiKit.dp(this, CHESS_MOVES_GRID_HEIGHT_DP);
         float headerNow = simulatedHeaderOffset <= 0f ? headerFullH : Math.max(0f, headerFullH - simulatedHeaderOffset);
-        int viewportH = homeFocusSink.getHeight() - Math.round(headerNow);
+        int viewportH = chessViewportPx() - Math.round(headerNow);
         int available = viewportH - otherRowsH;
         // The fully-open header (menu swiped down) leaves the tightest fit — nudge the
         // board a little larger there; the outer panel ScrollView absorbs the rest.
@@ -2338,7 +2380,7 @@ public class MainActivity extends Activity implements SelectionHost, SearchEngin
                 rows.setOrientation(LinearLayout.VERTICAL);
                 for (ChessLibrary.SourceSummary s : sourceList) {
                     boolean sel = selectedTargets.contains(s.label);
-                    rows.addView(chessColoredRow((sel ? "[x] " : "[ ] ") + s.label, Color.WHITE, v -> {
+                    rows.addView(chessColoredRow(ChessStyle.mark(sel) + s.label, Color.WHITE, v -> {
                         if (!selectedTargets.remove(s.label)) selectedTargets.add(s.label);
                         render[0].run();
                     }));
@@ -2367,12 +2409,12 @@ public class MainActivity extends Activity implements SelectionHost, SearchEngin
         back.setOnClickListener(v -> onBack.run());
         row.addView(back);
         TextView titleView = chessText(title, 17, Color.WHITE);
-        titleView.setTypeface(Fonts.current(this), android.graphics.Typeface.BOLD);
+        titleView.setTypeface(ChessStyle.font(this), android.graphics.Typeface.BOLD);
         LinearLayout.LayoutParams titleLp = new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f);
         titleLp.leftMargin = UiKit.dp(this, 16);
         row.addView(titleView, titleLp);
         TextView action = chessText(actionLabel, 17, Color.WHITE);
-        action.setTypeface(Fonts.current(this), android.graphics.Typeface.BOLD);
+        action.setTypeface(ChessStyle.font(this), android.graphics.Typeface.BOLD);
         action.setOnClickListener(v -> onAction.run());
         row.addView(action);
         return row;
@@ -2385,7 +2427,7 @@ public class MainActivity extends Activity implements SelectionHost, SearchEngin
         bg.addState(new int[]{android.R.attr.state_pressed}, UiKit.pressedFill());
         bg.setEnterFadeDuration(120);
         bg.setExitFadeDuration(120);
-        bg.addState(new int[]{}, new ColorDrawable(Color.BLACK));
+        bg.addState(new int[]{}, new ColorDrawable(ChessStyle.ground()));
         row.setBackground(bg);
         row.setOnClickListener(listener);
         return row;
@@ -2461,7 +2503,7 @@ public class MainActivity extends Activity implements SelectionHost, SearchEngin
         bg.addState(new int[]{android.R.attr.state_pressed}, UiKit.pressedFill());
         bg.setEnterFadeDuration(120);
         bg.setExitFadeDuration(120);
-        bg.addState(new int[]{}, new ColorDrawable(Color.BLACK));
+        bg.addState(new int[]{}, new ColorDrawable(ChessStyle.ground()));
         row.setBackground(bg);
         row.setOnClickListener(listener);
         return row;
@@ -2696,7 +2738,7 @@ public class MainActivity extends Activity implements SelectionHost, SearchEngin
         view.setText(value);
         view.setTextSize(size);
         view.setTextColor(color);
-        view.setTypeface(Fonts.current(this));
+        view.setTypeface(ChessStyle.font(this));
         view.setIncludeFontPadding(false);
         return view;
     }
@@ -2705,7 +2747,7 @@ public class MainActivity extends Activity implements SelectionHost, SearchEngin
      *  START-aligned icon like "|‹" leaves before matching text's own left edge. */
     private float chessInkLeadIn(String text, float sp) {
         android.graphics.Paint p = new android.graphics.Paint();
-        p.setTypeface(Fonts.current(this));
+        p.setTypeface(ChessStyle.font(this));
         p.setTextSize(android.util.TypedValue.applyDimension(
                 android.util.TypedValue.COMPLEX_UNIT_SP, sp, getResources().getDisplayMetrics()));
         android.graphics.Rect bounds = new android.graphics.Rect();
@@ -2717,7 +2759,7 @@ public class MainActivity extends Activity implements SelectionHost, SearchEngin
      *  END-aligned icon like "›|" leaves before matching text's own right edge. */
     private float chessInkTrailOut(String text, float sp) {
         android.graphics.Paint p = new android.graphics.Paint();
-        p.setTypeface(Fonts.current(this));
+        p.setTypeface(ChessStyle.font(this));
         p.setTextSize(android.util.TypedValue.applyDimension(
                 android.util.TypedValue.COMPLEX_UNIT_SP, sp, getResources().getDisplayMetrics()));
         android.graphics.Rect bounds = new android.graphics.Rect();
@@ -2727,7 +2769,7 @@ public class MainActivity extends Activity implements SelectionHost, SearchEngin
 
     private View chessRule() {
         View rule = new View(this);
-        rule.setBackgroundColor(0xFF303030);
+        rule.setBackgroundColor(Skin.pick(0xFF303030, 0x26FFFFFF));
         return rule;
     }
 

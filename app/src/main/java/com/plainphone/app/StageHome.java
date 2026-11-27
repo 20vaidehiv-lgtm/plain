@@ -91,6 +91,9 @@ final class StageHome implements DevService.StateListener, StageLibrary.Host, St
     private boolean keyboardUp;
     /** The window covering the whole screen, or null. Static so that turning the phone keeps it. */
     private static String fullscreen;
+    /** The chess page is up; static so that turning the phone brings it back. */
+    private static boolean chessOpen;
+    private View chessPage;
     private View menu;
     /** Short and wide: the rail shares the menu bar, the card goes, and the windows sit side by side. */
     private boolean landscape;
@@ -175,6 +178,7 @@ final class StageHome implements DevService.StateListener, StageLibrary.Host, St
         popups = new StagePopups(safe);
         popups.onChange(this::blurBehind);
         activity.setContentView(root);
+        if (chessOpen) safe.post(this::openChess);
     }
 
     private LinearLayout menuBar() {
@@ -311,6 +315,7 @@ final class StageHome implements DevService.StateListener, StageLibrary.Host, St
         Tips.maybeAutoAdvance(activity);
         for (Window w : windows.values()) if (w.shown) w.content.onShow();
         render();   // shows any window not on screen yet
+        if (chessPage != null) activity.stageChessShown();
         loadApps();
         connectShown();
         syncConnections();
@@ -335,7 +340,9 @@ final class StageHome implements DevService.StateListener, StageLibrary.Host, St
     }
 
     void destroy() {
+        boolean chess = chessOpen;
         closeOverlay();
+        chessOpen = chess;
         stop();
         handler.removeCallbacksAndMessages(null);
         for (Window w : windows.values()) {
@@ -1023,6 +1030,22 @@ final class StageHome implements DevService.StateListener, StageLibrary.Host, St
         showOverlay(search);
     }
 
+    /** The chess board, puzzles and library on a page over the home screen. */
+    void openChess() {
+        closeOverlay();
+        hideKeyboard();
+        LinearLayout page = new LinearLayout(activity);
+        page.setOrientation(LinearLayout.VERTICAL);
+        page.setClickable(true);
+        page.addView(UiKit.header(activity, "Chess"));
+        page.addView(activity.stageChessPage(), new LinearLayout.LayoutParams(StageViews.MATCH, 0, 1f));
+        chessPage = page;
+        chessOpen = true;
+        workspace.setVisibility(View.INVISIBLE);
+        showOverlay(page);
+        activity.stageChessShown();
+    }
+
     private void showOverlay(View view) {
         overlays.addView(view, match());
         view.setAlpha(0f);
@@ -1037,8 +1060,13 @@ final class StageHome implements DevService.StateListener, StageLibrary.Host, St
     }
 
     @Override public void closeOverlay() {
-        if (library == null && search == null) return;
+        if (library == null && search == null && chessPage == null) return;
         hideKeyboard();
+        if (chessPage != null) {
+            chessPage = null;
+            chessOpen = false;
+            workspace.setVisibility(View.VISIBLE);
+        }
         if (search != null) search.close();
         overlays.removeAllViews();
         library = null;

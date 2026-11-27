@@ -98,7 +98,7 @@ final class MovesGrid extends LinearLayout {
         // One text-line's own rendered height stands in for "1 unit" of space, so
         // gaps scale with whatever font size/scale the device is actually using.
         android.graphics.Paint metrics = new android.graphics.Paint();
-        metrics.setTypeface(Fonts.current(host));
+        metrics.setTypeface(ChessStyle.font(host));
         metrics.setTextSize(android.util.TypedValue.applyDimension(
                 android.util.TypedValue.COMPLEX_UNIT_SP, TEXT_SP, host.getResources().getDisplayMetrics()));
         int unit = Math.round(-metrics.ascent() + metrics.descent());
@@ -193,7 +193,7 @@ final class MovesGrid extends LinearLayout {
     private View resultRow(Activity host, String result) {
         TextView t = new TextView(host);
         t.setText(result);
-        t.setTypeface(Fonts.current(host), android.graphics.Typeface.BOLD);
+        t.setTypeface(ChessStyle.font(host), android.graphics.Typeface.BOLD);
         t.setTextSize(TEXT_SP);
         t.setTextColor(Color.WHITE);
         // No left padding — flush with the move cells above it, which start right at the
@@ -209,7 +209,7 @@ final class MovesGrid extends LinearLayout {
     private View commentRow(Activity host, ChessBoardView.MoveNode node) {
         TextView t = new TextView(host);
         t.setText(moveLabel(node) + " - " + node.comment);
-        t.setTypeface(Fonts.current(host), android.graphics.Typeface.ITALIC);
+        t.setTypeface(ChessStyle.font(host), android.graphics.Typeface.ITALIC);
         t.setTextSize(VARIATION_SP);
         t.setTextColor(0xFFB7B7B7);
         int pad = UiKit.dp(host, 18);
@@ -224,13 +224,13 @@ final class MovesGrid extends LinearLayout {
         box.setOrientation(HORIZONTAL);
         TextView num = new TextView(host);
         num.setText(moveNum + ".");
-        num.setTypeface(Fonts.current(host));
+        num.setTypeface(ChessStyle.font(host));
         num.setTextSize(TEXT_SP);
         num.setSingleLine(true);
         num.setTextColor(0xFF6E6E6E);
         TextView dots = new TextView(host);
         dots.setText("…");
-        dots.setTypeface(Fonts.current(host));
+        dots.setTypeface(ChessStyle.font(host));
         dots.setTextSize(TEXT_SP);
         dots.setSingleLine(true);
         dots.setGravity(Gravity.END);
@@ -259,13 +259,13 @@ final class MovesGrid extends LinearLayout {
             box.setOrientation(HORIZONTAL);
             TextView num = new TextView(host);
             num.setText(((ply + 1) / 2) + ".");
-            num.setTypeface(Fonts.current(host));
+            num.setTypeface(ChessStyle.font(host));
             num.setTextSize(TEXT_SP);
             num.setSingleLine(true);
             num.setTextColor(textColor);
             TextView move = new TextView(host);
             move.setText(node.san);
-            move.setTypeface(Fonts.current(host));
+            move.setTypeface(ChessStyle.font(host));
             move.setTextSize(TEXT_SP);
             move.setSingleLine(true);
             move.setGravity(Gravity.END);
@@ -279,7 +279,7 @@ final class MovesGrid extends LinearLayout {
         } else {
             TextView move = new TextView(host);
             move.setText(node.san);
-            move.setTypeface(Fonts.current(host));
+            move.setTypeface(ChessStyle.font(host));
             move.setTextSize(TEXT_SP);
             move.setSingleLine(true);
             move.setGravity(Gravity.END);
@@ -305,7 +305,7 @@ final class MovesGrid extends LinearLayout {
         text.setText(formatVariation(line, currentNode));
         text.setMovementMethod(android.text.method.LinkMovementMethod.getInstance());
         text.setHighlightColor(Color.TRANSPARENT); // no link-press flash - matches the plain cells
-        text.setTypeface(Fonts.current(host));
+        text.setTypeface(ChessStyle.font(host));
         text.setTextSize(VARIATION_SP);
         text.setTextColor(0xFF4A4A4A);
         text.setTypeface(text.getTypeface(), android.graphics.Typeface.ITALIC);
@@ -451,7 +451,7 @@ final class MovesGrid extends LinearLayout {
         row.setText(label);
         row.setTextColor(Color.WHITE);
         row.setTextSize(20);
-        row.setTypeface(Fonts.current(host));
+        row.setTypeface(ChessStyle.font(host));
         row.setPadding(48, 32, 48, 32);
         android.graphics.drawable.StateListDrawable bg = new android.graphics.drawable.StateListDrawable();
         bg.addState(new int[]{android.R.attr.state_pressed},

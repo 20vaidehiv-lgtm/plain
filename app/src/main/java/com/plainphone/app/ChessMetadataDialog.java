@@ -51,7 +51,7 @@ final class ChessMetadataDialog {
         });
         headerRow.addView(back);
         TextView title = text(host, "Edit", 17, Color.WHITE);
-        title.setTypeface(Fonts.current(host), android.graphics.Typeface.BOLD);
+        title.setTypeface(ChessStyle.font(host), android.graphics.Typeface.BOLD);
         LinearLayout.LayoutParams titleLp = new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
         titleLp.leftMargin = UiKit.dp(host, 12);
@@ -59,7 +59,7 @@ final class ChessMetadataDialog {
         View spacer = new View(host);
         headerRow.addView(spacer, new LinearLayout.LayoutParams(0, 0, 1f));
         TextView save = text(host, "Save", 16, Color.WHITE);
-        save.setTypeface(Fonts.current(host), android.graphics.Typeface.BOLD);
+        save.setTypeface(ChessStyle.font(host), android.graphics.Typeface.BOLD);
         headerRow.addView(save);
         root.addView(headerRow);
 
@@ -117,9 +117,9 @@ final class ChessMetadataDialog {
             for (int i = 0; i < resultValues.length; i++) {
                 boolean on = resultValues[i].equals(selectedResult[0]);
                 resultButtons[i].setBackground(on
-                        ? UiKit.rounded(host, Color.WHITE, 0, 0f, UiKit.R_SM)
-                        : UiKit.rounded(host, Color.BLACK, 0xFF2C2C2C, 2f, UiKit.R_SM));
-                resultButtons[i].setTextColor(on ? Color.BLACK : Color.WHITE);
+                        ? ChessStyle.box(host, Color.WHITE, 0, 0f, UiKit.R_SM)
+                        : ChessStyle.box(host, Color.BLACK, 0xFF2C2C2C, 2f, UiKit.R_SM));
+                resultButtons[i].setTextColor(on ? ChessStyle.onAccent() : Color.WHITE);
             }
         };
         renderResults[0].run();
@@ -177,7 +177,7 @@ final class ChessMetadataDialog {
         input.setHintTextColor(0xFF5A5A5A);
         input.setBackground(null);
         input.setTextColor(Color.WHITE);
-        input.setTypeface(Fonts.current(host));
+        input.setTypeface(ChessStyle.font(host));
         input.setTextSize(16);
         input.setSingleLine(true);
         input.setPadding(0, UiKit.dp(host, 4), 0, 0);
@@ -190,7 +190,7 @@ final class ChessMetadataDialog {
         v.setText(value);
         v.setTextSize(size);
         v.setTextColor(color);
-        v.setTypeface(Fonts.current(host));
+        v.setTypeface(ChessStyle.font(host));
         v.setIncludeFontPadding(false);
         return v;
     }

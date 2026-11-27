@@ -74,14 +74,15 @@ public class ChessLibraryActivity extends Activity {
         countLine = new TextView(this);
         countLine.setTextColor(0xFF6E6E6E);
         countLine.setTextSize(12);
-        countLine.setTypeface(Fonts.current(this));
+        countLine.setTypeface(ChessStyle.font(this));
         countLine.setPadding(UiKit.dp(this, 24), 0, UiKit.dp(this, 24), UiKit.dp(this, 12));
         content.addView(countLine);
 
         ListView list = new ListView(this);
         list.setDivider(new ColorDrawable(0xFF303030));
         list.setDividerHeight(1);
-        list.setCacheColorHint(Color.BLACK);
+        list.setCacheColorHint(ChessStyle.ground());
+        ChessStyle.listCard(list);
         adapter = new BaseAdapter() {
             @Override public int getCount() { return shown.size(); }
             @Override public Object getItem(int position) { return shown.get(position); }
@@ -195,7 +196,7 @@ public class ChessLibraryActivity extends Activity {
         boolean current = e.id != null && e.id.equals(currentEntryId);
         TextView title = (TextView) box.getChildAt(0);
         title.setText(ChessBoardView.shortName(e.white) + " vs " + ChessBoardView.shortName(e.black));
-        title.setTypeface(Fonts.current(this), current ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
+        title.setTypeface(ChessStyle.font(this), current ? android.graphics.Typeface.BOLD : android.graphics.Typeface.NORMAL);
         ((TextView) box.getChildAt(1)).setText(e.event + " · " + e.date + " · " + e.result);
         ((TextView) box.getChildAt(2)).setText(e.src);
     }
@@ -204,7 +205,7 @@ public class ChessLibraryActivity extends Activity {
         TextView view = new TextView(this);
         view.setTextSize(size);
         view.setTextColor(color);
-        view.setTypeface(Fonts.current(this));
+        view.setTypeface(ChessStyle.font(this));
         view.setIncludeFontPadding(false);
         return view;
     }
