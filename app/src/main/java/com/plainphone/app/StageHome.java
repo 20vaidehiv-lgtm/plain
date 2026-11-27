@@ -810,6 +810,10 @@ final class StageHome implements DevService.StateListener, StageLibrary.Host, St
     // ------------------------------------------------------------------ menus
 
     private void showComputers() {
+        if (safe.getHeight() == 0) {
+            safe.post(this::showComputers);
+            return;
+        }
         hideKeyboard();
         List<DevHost> hosts = DevHost.all(activity);
         DevHost current = currentHost();
@@ -995,6 +999,48 @@ final class StageHome implements DevService.StateListener, StageLibrary.Host, St
     @Override public void openSettings() {
         closeOverlay();
         settings();
+    }
+
+    @Override public void openFloatingWindows() {
+        closeOverlay();
+        activity.startActivity(new Intent(activity, WorkspaceActivity.class));
+    }
+
+    @Override public void openSandbox() {
+        closeOverlay();
+        // The sandbox sits in the Dev section, so its lock covers it here too.
+        activity.startActivity(Lock.DEV.gateActive(activity) ? Lock.DEV.pinGate(activity)
+                : new Intent(activity, SandboxActivity.class));
+    }
+
+    @Override public void lockAll() {
+        closeOverlay();
+        PluginLock.requestLockAll(activity, () -> Lock.lockAllSections(activity), () -> {
+            for (Window w : windows.values()) if (w.shown) w.content.onShow();
+            Toast.makeText(activity, Config.isPinSet(activity) ? "Locked"
+                    : "Locked - set a master PIN to take effect", Toast.LENGTH_SHORT).show();
+        });
+    }
+
+    @Override public void openClassicList() {
+        closeOverlay();
+        HomeSwitch.openClassic(activity, null);
+    }
+
+    /** Show what the classic list would show under {@code section}. */
+    void openSection(HomeMode section) {
+        switch (section) {
+            case NOTES: openWindow(StageKind.NOTES); break;
+            case TODOS: openWindow(StageKind.TODO); break;
+            case STATS: openWindow(StageKind.STATS); break;
+            case RECORDER: openWindow(StageKind.RECORDER); break;
+            case VAULT: openWindow(StageKind.VAULT); break;
+            case CHESS: openWindow(StageKind.CHESS); break;
+            case NAV: openWindow(StageKind.MAP); break;
+            case DEV: closeOverlay(); showComputers(); break;
+            case WORKSPACE: openFloatingWindows(); break;
+            default: openLibrary(); break;
+        }
     }
 
     @Override public void launchApp(ResolveInfo info) {

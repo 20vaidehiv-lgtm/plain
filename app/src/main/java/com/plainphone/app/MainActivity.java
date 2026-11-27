@@ -213,6 +213,7 @@ public class MainActivity extends Activity implements SelectionHost, SearchEngin
         // base view: exit selection, clear search — the header stage is kept.
         if (stage != null) {
             stage.homePressed();
+            openStageSection(intent);
             return;
         }
         // Home from the classic list reached through Stage goes back to Stage.
@@ -228,6 +229,17 @@ public class MainActivity extends Activity implements SelectionHost, SearchEngin
         if (selectMode != null) exitSelection();
         clearSearchAndFocus();
         openModeFromIntent(intent);
+    }
+
+    /** Stage's answer to {@link #EXTRA_OPEN_MODE}: bring up that section's window. */
+    private void openStageSection(Intent intent) {
+        String name = intent == null ? null : intent.getStringExtra(EXTRA_OPEN_MODE);
+        if (name == null) return;
+        intent.removeExtra(EXTRA_OPEN_MODE);
+        try {
+            stage.openSection(HomeMode.valueOf(name));
+        } catch (IllegalArgumentException ignored) {
+        }
     }
 
     /** Jump to the plugin tab the keyboard asked for. The extra is consumed so a later Home press does not repeat it. */
@@ -429,6 +441,7 @@ public class MainActivity extends Activity implements SelectionHost, SearchEngin
         }
         stage = new StageHome(this);
         stage.create();
+        openStageSection(getIntent());
         stageHandler.postDelayed(() -> HomeSwitch.stageSettled(this), HomeSwitch.SETTLE_MS);
     }
 
@@ -817,9 +830,10 @@ public class MainActivity extends Activity implements SelectionHost, SearchEngin
         collapsedSections = Config.getCollapsedSections(this);
         homeMode = Config.getHomeMode(this);
         modeOrder = Config.getHomeModeOrder(this);
-        String wanted = getIntent() == null ? null : getIntent().getStringExtra(EXTRA_OPEN_MODE);
+        String wanted = HomeSwitch.takeClassicSection();
+        if (wanted == null && getIntent() != null) wanted = getIntent().getStringExtra(EXTRA_OPEN_MODE);
         if (wanted != null) {                    // a cold start from the keyboard: land on that plugin
-            getIntent().removeExtra(EXTRA_OPEN_MODE);
+            if (getIntent() != null) getIntent().removeExtra(EXTRA_OPEN_MODE);
             try {
                 HomeMode target = HomeMode.valueOf(wanted);
                 if (modeOrder.contains(target)) homeMode = target;

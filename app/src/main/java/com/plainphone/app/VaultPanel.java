@@ -72,6 +72,13 @@ final class VaultPanel implements PanelContent, VaultSession.Listener {
     private void fill(List<Object> rows) {
         rows.add(new SearchResult(SearchResult.Kind.VAULT, "Open vault browser", null, -1,
                 () -> ctx.startActivity(new Intent(ctx, VaultActivity.class))));
+        if (Skin.cur().stage) {
+            rows.add(new SearchResult(SearchResult.Kind.VAULT, "Lock vault now", null, -1, () ->
+                    PluginLock.requestLock((android.app.Activity) ctx,
+                            java.util.EnumSet.of(HomeMode.VAULT), this::refreshGate)));
+            rows.add(new SearchResult(SearchResult.Kind.VAULT, "Vault settings", null, -1,
+                    () -> ctx.startActivity(new Intent(ctx, VaultSettingsActivity.class))));
+        }
         for (Note n : Notes.vaultNotes(ctx)) {
             final String id = n.id;
             rows.add(new SearchResult(SearchResult.Kind.VAULT, n.title(), n.preview(), -1,

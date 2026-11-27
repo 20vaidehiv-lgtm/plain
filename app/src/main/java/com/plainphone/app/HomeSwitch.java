@@ -30,6 +30,23 @@ final class HomeSwitch {
         classicRequested = on;
     }
 
+    /** The classic section to land on next, or null for wherever the list was. */
+    private static String classicSection;
+
+    /** Step from Stage into the classic list, on {@code section}; pressing Home comes back. */
+    static void openClassic(android.app.Activity home, HomeMode section) {
+        classicRequested = true;
+        classicSection = section == null ? null : section.name();
+        home.recreate();
+    }
+
+    /** The section asked for by {@link #openClassic}, once. */
+    static String takeClassicSection() {
+        String section = classicSection;
+        classicSection = null;
+        return section;
+    }
+
     static boolean shouldFallBack(int unsettledStarts) {
         return unsettledStarts >= MAX_FAILED_STARTS;
     }

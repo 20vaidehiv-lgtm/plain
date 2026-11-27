@@ -32,6 +32,10 @@ final class StageLibrary extends FrameLayout {
         void launchApp(ResolveInfo info);
         void appMenu(ResolveInfo info);
         void closeOverlay();
+        void openFloatingWindows();
+        void openSandbox();
+        void lockAll();
+        void openClassicList();
     }
 
     private static final int COLUMNS = 4;
@@ -149,6 +153,10 @@ final class StageLibrary extends FrameLayout {
         if (TextMatch.score("Settings", query) != TextMatch.NO_MATCH) {
             plain.add(plainCell("Settings", 0xFF8A94A6, 0xFF4B5565, StageIcon.LAYOUT, host::openSettings));
         }
+        extra(plain, query, "Windows", 0xFF4CC9F0, 0xFF2A82B8, StageIcon.LAYOUT, host::openFloatingWindows);
+        extra(plain, query, "Sandbox", 0xFF2B3440, 0xFF0F141B, StageIcon.FILE_CODE, host::openSandbox);
+        extra(plain, query, "Lock all", 0xFFFF6B6B, 0xFFD83A4A, StageIcon.LOCK, host::lockAll);
+        extra(plain, query, "Classic list", 0xFF3A3F4B, 0xFF16181D, StageIcon.LAYOUT_SINGLE, host::openClassicList);
         if (!plain.isEmpty()) {
             content.addView(heading("Plain", null));
             grid(plain);
@@ -211,6 +219,13 @@ final class StageLibrary extends FrameLayout {
                 t.setPadding(0, dp(1.5f), 0, dp(1.5f));
                 letters.addView(t);
             }
+        }
+    }
+
+    private void extra(List<View> plain, TextMatch.Query query, String label, int top, int bottom,
+                       String icon, Runnable run) {
+        if (TextMatch.score(label, query) != TextMatch.NO_MATCH) {
+            plain.add(plainCell(label, top, bottom, icon, run));
         }
     }
 

@@ -30,6 +30,16 @@ final class ChessPanel implements PanelContent {
     @Override public String kind() { return "chess"; }
     @Override public String title() { return "Chess"; }
 
+    /** In a Stage window: the way to the library, puzzles and PGN files, which the classic list hosts. */
+    @Override public View[] titleButtons(Context ctx) {
+        if (!Skin.cur().stage || !(ctx instanceof MainActivity)) return null;
+        TextView library = StageViews.text(ctx, "Library & puzzles", 11, 0xFFD8E0F0, 700);
+        library.setGravity(Gravity.CENTER);
+        library.setPadding(UiKit.dp(ctx, 8), 0, UiKit.dp(ctx, 8), 0);
+        library.setOnClickListener(v -> HomeSwitch.openClassic((Activity) ctx, HomeMode.CHESS));
+        return new View[]{library};
+    }
+
     @Override public View onCreate(Context ctx) {
         host = (Activity) ctx;
 
