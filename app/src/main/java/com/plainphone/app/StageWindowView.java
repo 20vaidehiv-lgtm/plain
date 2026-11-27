@@ -12,8 +12,8 @@ import android.widget.LinearLayout;
 import android.widget.TextView;
 
 /**
- * The frame of one window: title bar, optional computer chip, maximise, minimise and close, and the
- * content below. Drag the title bar to move, any edge or corner to resize; double-tap the bar to maximise,
+ * The frame of one window: title bar, optional computer chip, maximise, full screen, minimise and
+ * close, and the content below. A narrow window drops maximise from its bar. Drag the title bar to move, any edge or corner to resize; double-tap the bar to maximise,
  * hold it for the window menu. A tap near an edge still reaches what is under it.
  */
 @SuppressLint({"ViewConstructor", "ClickableViewAccessibility"})
@@ -23,6 +23,7 @@ final class StageWindowView extends LinearLayout {
         void onFocusWindow();
         void onMinimize();
         void onMaximize();
+        void onFullscreen();
         void onClose();
         /** The window is being dragged: {@code grab} 0 moves it, else it names the edges held. */
         void onDrag(int grab, float dx, float dy);
@@ -45,6 +46,13 @@ final class StageWindowView extends LinearLayout {
     private final View hostDot;
     private final TextView hostName;
     private final ImageViewHolder maximizeIcon = new ImageViewHolder();
+    private final View maximize;
+    private final ImageViewHolder fullscreenIcon = new ImageViewHolder();
+    private final java.util.List<View> extras = new java.util.ArrayList<>();
+    private final GradientDrawable back = new GradientDrawable();
+    /** Covering the whole screen: no corners, border or resizing. */
+    private boolean fullscreen;
+    private boolean focusedWindow;
 
     private float downX, downY;
     private long lastBarTap;
@@ -69,7 +77,6 @@ final class StageWindowView extends LinearLayout {
         this.kind = kind;
         this.listener = listener;
         setOrientation(VERTICAL);
-        GradientDrawable back = new GradientDrawable();
         boolean light = kind.light();
         int barInk = light ? StagePalette.LIGHT.ink : BAR_INK;
         int barIcon = light ? 0xFF5B6478 : BAR_ICON;
@@ -87,13 +94,16 @@ final class StageWindowView extends LinearLayout {
         bar.setBackgroundColor(light ? 0x99FFFFFF : BAR);
         bar.setPadding(dp(11), 0, dp(2), 0);
 
+        // The name takes what the buttons leave, so they stay on the bar however narrow it gets.
+        LinearLayout names = new LinearLayout(c);
+        names.setGravity(Gravity.CENTER_VERTICAL);
         View glyph = StageViews.icon(c, kind.icon, barIcon, 2f, 15);
-        bar.addView(glyph, new LayoutParams(dp(15), dp(15)));
+        names.addView(glyph, new LayoutParams(dp(15), dp(15)));
 
         title = StageViews.line(c, kind.label, 13.5f, barInk, 700);
         LayoutParams tp = new LayoutParams(StageViews.WRAP, StageViews.WRAP);
         tp.leftMargin = dp(7);
-        bar.addView(title, tp);
+        names.addView(title, tp);
 
         subtitle = StageViews.line(c, "", 11.5f, light ? StagePalette.LIGHT.dim : 0x99D8E0F0, 500);
         LayoutParams sp = new LayoutParams(0, StageViews.WRAP, 1f);
@@ -115,8 +125,9 @@ final class StageWindowView extends LinearLayout {
         hostChip.setVisibility(GONE);
         LayoutParams cp = new LayoutParams(StageViews.WRAP, dp(21));
         cp.leftMargin = dp(8);
-        bar.addView(hostChip, cp);
-        bar.addView(subtitle, sp);
+        names.addView(hostChip, cp);
+        names.addView(subtitle, sp);
+        bar.addView(names, new LayoutParams(0, StageViews.MATCH, 1f));
 
         View[] extra = content.titleButtons(c);
         if (extra != null) {
@@ -124,18 +135,24 @@ final class StageWindowView extends LinearLayout {
                 if (button.getParent() != null) ((ViewGroup) button.getParent()).removeView(button);
                 button.setMinimumWidth(dp(34));
                 bar.addView(button, new LayoutParams(StageViews.WRAP, StageViews.MATCH));
+                extras.add(button);
             }
         }
         FrameLayout maximize = StageViews.iconButton(c, StageIcon.LAYOUT_SINGLE, barIcon, 13,
                 "Maximise " + kind.label, listener::onMaximize);
         maximizeIcon.view = (android.widget.ImageView) maximize.getChildAt(0);
-        bar.addView(maximize, new LayoutParams(dp(32), StageViews.MATCH));
+        this.maximize = maximize;
+        bar.addView(maximize, new LayoutParams(dp(30), StageViews.MATCH));
+        FrameLayout full = StageViews.iconButton(c, StageIcon.FULLSCREEN, barIcon, 13,
+                "Full screen " + kind.label, listener::onFullscreen);
+        fullscreenIcon.view = (android.widget.ImageView) full.getChildAt(0);
+        bar.addView(full, new LayoutParams(dp(30), StageViews.MATCH));
         FrameLayout minimize = StageViews.iconButton(c, StageIcon.MINUS, barIcon, 15,
                 "Minimise " + kind.label, listener::onMinimize);
-        bar.addView(minimize, new LayoutParams(dp(32), StageViews.MATCH));
+        bar.addView(minimize, new LayoutParams(dp(30), StageViews.MATCH));
         FrameLayout close = StageViews.iconButton(c, StageIcon.CLOSE, barIcon, 13,
                 "Close " + kind.label, listener::onClose);
-        bar.addView(close, new LayoutParams(dp(32), StageViews.MATCH));
+        bar.addView(close, new LayoutParams(dp(30), StageViews.MATCH));
         bar.setOnTouchListener(this::onBarTouch);
         addView(bar, new LayoutParams(StageViews.MATCH, dp(36)));
 
@@ -187,7 +204,38 @@ final class StageWindowView extends LinearLayout {
                 kind.light() ? 0xFF5B6478 : BAR_ICON, 2.1f));
     }
 
+    void setFullscreen(boolean on) {
+        if (on == fullscreen) return;
+        fullscreen = on;
+        back.setCornerRadius(on ? 0 : dp(RADIUS));
+        invalidateOutline();
+        fullscreenIcon.view.setImageDrawable(new StageIcon(on ? StageIcon.FULLSCREEN_EXIT : StageIcon.FULLSCREEN,
+                kind.light() ? 0xFF5B6478 : BAR_ICON, 2.1f));
+        ((View) fullscreenIcon.view.getParent()).setContentDescription(
+                (on ? "Leave full screen " : "Full screen ") + kind.label);
+        setFocusedWindow(focusedWindow);
+        requestLayout();
+    }
+
+    @Override
+    protected void onMeasure(int widthSpec, int heightSpec) {
+        float width = MeasureSpec.getSize(widthSpec) / getResources().getDisplayMetrics().density;
+        show(maximize, !fullscreen && width >= 250);
+        for (View extra : extras) show(extra, width >= 220);
+        super.onMeasure(widthSpec, heightSpec);
+    }
+
+    private static void show(View v, boolean shown) {
+        int wanted = shown ? VISIBLE : GONE;
+        if (v.getVisibility() != wanted) v.setVisibility(wanted);
+    }
+
     void setFocusedWindow(boolean focused) {
+        focusedWindow = focused;
+        if (fullscreen) {
+            setForeground(null);
+            return;
+        }
         GradientDrawable border = new GradientDrawable();
         border.setColor(0);
         border.setCornerRadius(dp(RADIUS));
@@ -237,6 +285,7 @@ final class StageWindowView extends LinearLayout {
     }
 
     private int edgesAt(float x, float y) {
+        if (fullscreen) return 0;
         float corner = dp(CORNER_DP), edge = dp(EDGE_DP);
         boolean nearLeft = x <= corner, nearRight = x >= getWidth() - corner;
         if (y <= corner && (nearLeft || nearRight)) return TOP | (nearLeft ? LEFT : RIGHT);

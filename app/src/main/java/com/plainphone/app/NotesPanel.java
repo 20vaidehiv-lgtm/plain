@@ -46,6 +46,14 @@ final class NotesPanel extends PluginPanel implements StageLight {
         back.setTypeface(Fonts.current(ctx));
         back.setPadding(dp(20), dp(14), dp(20), dp(14));
         back.setOnClickListener(v -> closeInline());
+        if (Skin.cur().stage) {
+            back.setText("Notes");
+            back.setGravity(Gravity.CENTER_VERTICAL);
+            StageIcon arrow = new StageIcon(StageIcon.BACK, Skin.cur().ink, 2.2f);
+            arrow.setBounds(0, 0, dp(18), dp(18));
+            back.setCompoundDrawables(arrow, null, null, null);
+            back.setCompoundDrawablePadding(dp(10));
+        }
         editor.addView(back, new LinearLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
 
@@ -78,7 +86,11 @@ final class NotesPanel extends PluginPanel implements StageLight {
     @Override
     public void useLightWindow() {
         editor.setBackgroundColor(0xFFF1F2F8);
-        ((TextView) editor.getChildAt(0)).setTextColor(StagePalette.LIGHT.dim);
+        TextView back = (TextView) editor.getChildAt(0);
+        back.setTextColor(StagePalette.LIGHT.dim);
+        if (back.getCompoundDrawables()[0] instanceof StageIcon) {
+            ((StageIcon) back.getCompoundDrawables()[0]).setColor(StagePalette.LIGHT.dim);
+        }
         editor.getChildAt(1).setBackgroundColor(StagePalette.LIGHT.hair);
         body.setTextColor(StagePalette.LIGHT.ink);
     }

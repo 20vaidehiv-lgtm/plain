@@ -31,6 +31,9 @@ final class StageIcon extends Drawable {
     static final String LAYOUT_STACK = "R:3,4,18,16,2|P:M3 12h18";
     static final String LAYOUT_SINGLE = "R:3,4,18,16,2";
     static final String ARROW_LEFT = "P:M19 12H5M11 6l-6 6 6 6";
+    static final String BACK = "P:M20 12H4.5M11 5.5L4.5 12l6.5 6.5";
+    static final String FULLSCREEN = "P:M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5";
+    static final String FULLSCREEN_EXIT = "P:M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5";
     static final String ARROW_DOWN = "P:M12 5v14M6 13l6 6 6-6";
     static final String ARROW_UP = "P:M12 19V5M6 11l6-6 6 6";
     static final String SERVER = "R:3,4,18,7,2|R:3,13,18,7,2|P:M7 7.5h.01M7 16.5h.01";

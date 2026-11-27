@@ -170,6 +170,13 @@ class UiKit {
         press.setExitFadeDuration(120);
         b.setBackground(press);
         b.setOnClickListener(v -> onClick.run());
+        if (Skin.cur().stage) {
+            b.setText("");
+            b.setContentDescription("Back");
+            StageIcon arrow = new StageIcon(StageIcon.BACK, Skin.cur().ink, 2.2f);
+            arrow.setBounds(0, 0, dp(c, 22), dp(c, 22));
+            b.setCompoundDrawables(arrow, null, null, null);
+        }
         return b;
     }
 
@@ -227,10 +234,10 @@ class UiKit {
         bar.setGravity(android.view.Gravity.CENTER_VERTICAL);
         bar.setMinimumHeight(dp(a, 60));
         bar.setPadding(dp(a, 12), 0, 0, 0);
-        bar.addView(StageViews.roundButton(a, StageIcon.CHEVRON_LEFT, "Back", a::onBackPressed),
-                new android.widget.LinearLayout.LayoutParams(dp(a, 36), dp(a, 36)));
+        bar.addView(StageViews.iconButton(a, StageIcon.BACK, Skin.cur().ink, 22, "Back", a::onBackPressed),
+                new android.widget.LinearLayout.LayoutParams(dp(a, 40), dp(a, 44)));
         android.widget.TextView t = StageViews.line(a, title, trailing == null ? 21 : 18, Skin.cur().ink, 800);
-        t.setPadding(dp(a, 12), 0, dp(a, 16), 0);
+        t.setPadding(dp(a, 8), 0, dp(a, 16), 0);
         // Screens that retitle themselves find the title as the second child.
         bar.addView(t, new android.widget.LinearLayout.LayoutParams(
                 0, android.view.ViewGroup.LayoutParams.WRAP_CONTENT, 1f));

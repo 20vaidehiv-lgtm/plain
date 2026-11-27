@@ -32,21 +32,23 @@ final class StageThumb extends Drawable {
     public void draw(Canvas c) {
         android.graphics.Rect b = getBounds();
         float w = b.width(), h = b.height();
+        // The sketches are laid out for a 24 dp tall picture; centre them in a taller one.
+        float drop = (h / unit - 24) / 2;
         switch (kind) {
             case WEB:
                 fill(c, 0, 0, w, h, 0xFFFFFFFF, 5);
-                bar(c, 4, 4, w - 8 * unit, 0xFFFF9A4D);
-                bar(c, 4, 11, w - 8 * unit, 0xFFCDD3DF);
-                bar(c, 4, 17, w - 8 * unit, 0xFFCDD3DF);
-                bar(c, 4, 23, (w - 8 * unit) * 0.6f, 0xFFCDD3DF);
+                bar(c, 4, drop + 2, w - 8 * unit, 0xFFFF9A4D);
+                bar(c, 4, drop + 8, w - 8 * unit, 0xFFCDD3DF);
+                bar(c, 4, drop + 14, w - 8 * unit, 0xFFCDD3DF);
+                bar(c, 4, drop + 20, (w - 8 * unit) * 0.6f, 0xFFCDD3DF);
                 break;
             case NOTES:
             case TODO:
                 fill(c, 0, 0, w, h, kind == StageKind.NOTES ? 0xFFFFD25A : 0xFFF4F6FB, 5);
                 int ink = kind == StageKind.NOTES ? 0x99A67C00 : 0xFFB9C1D3;
-                bar(c, 5, 6, w - 10 * unit, ink);
-                bar(c, 5, 13, w - 10 * unit, ink);
-                bar(c, 5, 20, (w - 10 * unit) * 0.55f, ink);
+                bar(c, 5, drop + 4, w - 10 * unit, ink);
+                bar(c, 5, drop + 10.5f, w - 10 * unit, ink);
+                bar(c, 5, drop + 17, (w - 10 * unit) * 0.55f, ink);
                 break;
             case SCREEN:
                 gradient(c, 0xFF2753D6, 0xFF6D5EF5);
@@ -55,13 +57,13 @@ final class StageThumb extends Drawable {
                 break;
             case SHELL:
                 fill(c, 0, 0, w, h, 0xFF10141B, 5);
-                bar(c, 5, 6, w * 0.5f, 0xFF4FD08A);
-                bar(c, 5, 13, w * 0.72f, 0xFF3A465C);
-                bar(c, 5, 20, w * 0.34f, 0xFF3A465C);
+                bar(c, 5, drop + 4, w * 0.5f, 0xFF4FD08A);
+                bar(c, 5, drop + 10.5f, w * 0.64f, 0xFF3A465C);
+                bar(c, 5, drop + 17, w * 0.34f, 0xFF3A465C);
                 break;
             default:
                 gradient(c, kind.top, kind.bottom);
-                int size = Math.round(18 * unit);
+                int size = Math.round(16 * unit);
                 int left = Math.round((w - size) / 2f), top = Math.round((h - size) / 2f);
                 icon.setBounds(left, top, left + size, top + size);
                 icon.draw(c);

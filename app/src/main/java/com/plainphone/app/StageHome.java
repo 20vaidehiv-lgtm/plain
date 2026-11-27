@@ -89,6 +89,9 @@ final class StageHome implements DevService.StateListener, StageLibrary.Host, St
     private boolean started;
     private boolean resumed;
     private boolean keyboardUp;
+    /** The window covering the whole screen, or null. Static so that turning the phone keeps it. */
+    private static String fullscreen;
+    private View menu;
     /** Short and wide: the rail shares the menu bar, the card goes, and the windows sit side by side. */
     private boolean landscape;
 
@@ -142,6 +145,7 @@ final class StageHome implements DevService.StateListener, StageLibrary.Host, St
         workspace = column;
 
         LinearLayout bar = menuBar();
+        menu = bar;
         column.addView(bar, new LinearLayout.LayoutParams(StageViews.MATCH, dp(landscape ? RAIL_DP : 36)));
         glance = new StageGlance(activity, () -> open(StageKind.ART.id, null));
         if (landscape) {
@@ -343,6 +347,10 @@ final class StageHome implements DevService.StateListener, StageLibrary.Host, St
 
     /** Home was pressed while already on screen: return to the base view. */
     void homePressed() {
+        if (fullscreen != null) {
+            fullscreen = null;
+            arrangeTiles();
+        }
         popups.dismiss();
         Sheet.dismissTop(activity);
         closeOverlay();
@@ -353,6 +361,10 @@ final class StageHome implements DevService.StateListener, StageLibrary.Host, St
     void back() {
         if (popups.dismiss()) return;
         if (Sheet.dismissTop(activity)) return;
+        if (fullscreen != null && overlays.getChildCount() == 0) {
+            toggleFullscreen(fullscreen);
+            return;
+        }
         closeOverlay();
     }
 
@@ -415,6 +427,7 @@ final class StageHome implements DevService.StateListener, StageLibrary.Host, St
     private void open(String kind, StageModel.Box where) {
         StageKind info = StageKind.of(kind);
         if (info == null) return;
+        if (!kind.equals(fullscreen)) fullscreen = null;
         if (model.windows().contains(kind)) {
             model.open(kind, where);
             render();
@@ -510,6 +523,7 @@ final class StageHome implements DevService.StateListener, StageLibrary.Host, St
             @Override public void onFocusWindow() { focus(kind); }
             @Override public void onMinimize() { minimize(kind); }
             @Override public void onMaximize() { maximize(kind); }
+            @Override public void onFullscreen() { toggleFullscreen(kind); }
             @Override public void onClose() { close(kind); }
             @Override public void onDrag(int grab, float dx, float dy) { drag(kind, grab, dx, dy); }
             @Override public void onDragEnd() { dragEnd(kind); }
@@ -548,7 +562,17 @@ final class StageHome implements DevService.StateListener, StageLibrary.Host, St
         refreshPill();
     }
 
+    private void toggleFullscreen(String kind) {
+        fullscreen = kind.equals(fullscreen) ? null : kind;
+        if (fullscreen != null) focus(kind);
+        arrangeTiles();
+    }
+
     private void maximize(String kind) {
+        if (fullscreen != null) {   // a double tap on the bar leaves full screen
+            toggleFullscreen(fullscreen);
+            return;
+        }
         model.maximize(kind);
         render();
         connectShown();
@@ -557,7 +581,7 @@ final class StageHome implements DevService.StateListener, StageLibrary.Host, St
     /** Follow the finger; the model hears about it when the finger lifts. */
     private void drag(String kind, int grab, float dx, float dy) {
         Window w = windows.get(kind);
-        if (w == null || keyboardUp || !model.onStage(kind)) return;
+        if (w == null || keyboardUp || fullscreen != null || !model.onStage(kind)) return;
         if (dragFrom == null) dragFrom = model.box(kind);
         dragTo = tiles.drag(w.frame, dragFrom, grab, dx, dy);
         tiles.put(w.frame, dragTo);
@@ -634,14 +658,38 @@ final class StageHome implements DevService.StateListener, StageLibrary.Host, St
     /** Clear the way while the keyboard is up: the focused window takes the whole stage. */
     private void arrangeTiles() {
         Window focused = model.focus == null ? null : windows.get(model.focus);
-        tiles.setSolo(keyboardUp && focused != null && focused.shown ? focused.frame : null);
-        setShown(railArea, !keyboardUp);
-        setShown(dock, !keyboardUp);
+        if (fullscreen != null && !model.onStage(fullscreen)) fullscreen = null;
+        Window full = fullscreen == null ? null : windows.get(fullscreen);
+        boolean whole = full != null && full.shown;
+        for (Window w : windows.values()) w.frame.setFullscreen(whole && w == full);
+        tiles.setSolo(whole ? full.frame
+                : keyboardUp && focused != null && focused.shown ? focused.frame : null);
+        setShown(menu, !whole);
+        setShown(railArea, !keyboardUp && !whole);
+        setShown(dock, !keyboardUp && !whole);
+        workspace.setPadding(whole ? 0 : dp(9), whole ? 0 : dp(4), whole ? 0 : dp(9), whole ? 0 : dp(6));
+        LinearLayout.LayoutParams stage = (LinearLayout.LayoutParams) tiles.getLayoutParams();
+        int gap = whole ? 0 : spaced(new LinearLayout.LayoutParams(0, 0)).topMargin;
+        if (stage.topMargin != gap) {
+            stage.topMargin = gap;
+            tiles.setLayoutParams(stage);
+        }
+        systemBars(!whole);
         refreshGlance();
     }
 
+    /** Show or hide the status and navigation bars; a swipe from the edge brings hidden ones back. */
+    private void systemBars(boolean shown) {
+        View decor = activity.getWindow().getDecorView();
+        int under = View.SYSTEM_UI_FLAG_LAYOUT_FULLSCREEN | View.SYSTEM_UI_FLAG_LAYOUT_HIDE_NAVIGATION;
+        int wanted = shown ? under | View.SYSTEM_UI_FLAG_LAYOUT_STABLE
+                : under | View.SYSTEM_UI_FLAG_FULLSCREEN | View.SYSTEM_UI_FLAG_HIDE_NAVIGATION
+                | View.SYSTEM_UI_FLAG_IMMERSIVE_STICKY;
+        if (decor.getSystemUiVisibility() != wanted) decor.setSystemUiVisibility(wanted);
+    }
+
     private void refreshGlance() {
-        if (keyboardUp || landscape) setShown(glance, false);
+        if (keyboardUp || landscape || fullscreen != null) setShown(glance, false);
         else glance.refresh();
     }
 
@@ -727,7 +775,7 @@ final class StageHome implements DevService.StateListener, StageLibrary.Host, St
         View picture = new View(activity);
         picture.setBackground(new StageThumb(activity, kind));
         // The picture sits in the middle of the square; the name takes the strip under it.
-        t.addView(picture, new FrameLayout.LayoutParams(dp(34), dp(24), Gravity.CENTER));
+        t.addView(picture, new FrameLayout.LayoutParams(dp(26), dp(26), Gravity.CENTER));
         TextView label = StageViews.line(activity, kind.label, 9.5f, 0xFFFFFFFF, 700);
         label.setGravity(Gravity.CENTER);
         label.setPadding(dp(3), 0, dp(3), dp(3));
