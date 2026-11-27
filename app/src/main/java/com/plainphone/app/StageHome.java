@@ -69,8 +69,6 @@ final class StageHome implements DevService.StateListener, StageLibrary.Host, St
     private View arrowRight;
     private StageGlance glance;
     private StageTiles tiles;
-    /** The "Empty window" tile, in the largest free area. */
-    private View emptyTile;
     /** The window being dragged, where it started and where it is now. */
     private StageModel.Box dragFrom, dragTo;
     private LinearLayout dock;
@@ -549,10 +547,7 @@ final class StageHome implements DevService.StateListener, StageLibrary.Host, St
     private void drag(String kind, int grab, float dx, float dy) {
         Window w = windows.get(kind);
         if (w == null || keyboardUp || !model.onStage(kind)) return;
-        if (dragFrom == null) {
-            dragFrom = model.box(kind);
-            if (emptyTile != null) emptyTile.setVisibility(View.INVISIBLE);
-        }
+        if (dragFrom == null) dragFrom = model.box(kind);
         dragTo = tiles.drag(w.frame, dragFrom, grab, dx, dy);
         tiles.put(w.frame, dragTo);
     }
@@ -586,13 +581,6 @@ final class StageHome implements DevService.StateListener, StageLibrary.Host, St
                 w.content.onHide();
                 detach(w.frame);
             }
-        }
-        if (emptyTile != null) tiles.removeView(emptyTile);
-        emptyTile = null;
-        StageModel.Box free = model.freeBox();
-        if (free != null && (onStage.isEmpty() || (free.h >= 0.22f && free.w >= 0.45f))) {
-            emptyTile = emptySlot(onStage.isEmpty() ? null : free);
-            tiles.put(emptyTile, free);
         }
         List<View> order = new ArrayList<>();
         for (String kind : onStage) {
@@ -640,47 +628,6 @@ final class StageHome implements DevService.StateListener, StageLibrary.Host, St
         else glance.refresh();
     }
 
-    /** The tile offering something for a free area; {@code where} null lets the window choose. */
-    private View emptySlot(StageModel.Box where) {
-        LinearLayout box = new LinearLayout(activity);
-        box.setOrientation(LinearLayout.VERTICAL);
-        box.setGravity(Gravity.CENTER);
-        box.setPadding(dp(12), dp(10), dp(12), dp(10));
-        android.graphics.drawable.GradientDrawable dashed = new android.graphics.drawable.GradientDrawable();
-        dashed.setColor(0x12FFFFFF);
-        dashed.setCornerRadius(dp(16));
-        dashed.setStroke(dp(1.5f), 0x59FFFFFF, dp(6), dp(4));
-        box.setBackground(dashed);
-        box.setOnClickListener(v -> showAddMenu(where));
-        box.setClipChildren(true);
-
-        TextView title = StageViews.text(activity, "Empty window", 16, 0xFFFFFFFF, 700);
-        title.setGravity(Gravity.CENTER);
-        box.addView(title);
-        TextView hint = StageViews.text(activity, "Pick what goes here", 12.5f, 0xA6FFFFFF, 500);
-        hint.setGravity(Gravity.CENTER);
-        hint.setPadding(0, dp(5), 0, dp(12));
-        box.addView(hint);
-
-        List<String> offers = new ArrayList<>(model.rail);
-        for (StageKind k : new StageKind[]{StageKind.SHELL, StageKind.PERF, StageKind.NOTES, StageKind.TODO}) {
-            if (!model.windows().contains(k.id)) offers.add(k.id);
-        }
-        FlowLayout chips = new FlowLayout(activity, dp(7), dp(7));
-        for (String id : offers.subList(0, Math.min(6, offers.size()))) {
-            StageKind k = StageKind.of(id);
-            if (k == null) continue;
-            TextView chip = StageViews.text(activity, k.label, 12.5f, 0xFFFFFFFF, 700);
-            chip.setGravity(Gravity.CENTER);
-            chip.setPadding(dp(13), dp(8), dp(13), dp(8));
-            chip.setBackground(StageViews.pressable(activity, 0x29FFFFFF, 0x40FFFFFF, 16));
-            chip.setOnClickListener(v -> open(id, where));
-            chips.addView(chip);
-        }
-        box.addView(chips, new LinearLayout.LayoutParams(StageViews.WRAP, StageViews.WRAP));
-        return box;
-    }
-
     private void renderRail() {
         rail.removeAllViews();
         List<String> parked = model.rail;
@@ -692,11 +639,11 @@ final class StageHome implements DevService.StateListener, StageLibrary.Host, St
             TextView none = StageViews.text(activity, "Nothing in the rail yet  +", 12, 0xCCFFFFFF, 700);
             none.setGravity(Gravity.CENTER);
             none.setBackground(addTile());
-            none.setOnClickListener(v -> showAddMenu(null));
+            none.setOnClickListener(v -> showAddMenu());
             rail.addView(none, new LinearLayout.LayoutParams(0, StageViews.MATCH, 1f));
         } else {
             FrameLayout add = StageViews.iconButton(activity, StageIcon.PLUS, 0xFFFFFFFF, 17, "Add a window",
-                    () -> showAddMenu(null));
+                    () -> showAddMenu());
             add.setBackground(addTile());
             rail.addView(add, thumbParams(52));
         }
@@ -890,12 +837,12 @@ final class StageHome implements DevService.StateListener, StageLibrary.Host, St
         for (DevAccount a : accounts) card.action(kind.icon, a.label, null, false, () -> then.on(a.id));
     }
 
-    private void showAddMenu(StageModel.Box where) {
+    private void showAddMenu() {
         hideKeyboard();
         StagePopups.Card card = popups.bottom("Open a window", null);
         for (StageKind k : StageKind.values()) {
             if (model.onStage(k.id)) continue;
-            card.window(k, model.rail.contains(k.id) ? "In the rail" : null, () -> open(k.id, where));
+            card.window(k, model.rail.contains(k.id) ? "In the rail" : null, () -> open(k.id, null));
         }
     }
 
