@@ -155,6 +155,7 @@ class PinPromptView extends FrameLayout {
         display.setTextColor(Color.WHITE);
         display.setTextSize(24);
         display.setTypeface(font);
+        if (stage && masked) display.setTypeface(android.graphics.Typeface.DEFAULT);   // round dots
         display.setGravity(Gravity.CENTER_VERTICAL | Gravity.START);
         display.setLetterSpacing(0.3f);
         display.setMinWidth(dp(180));
