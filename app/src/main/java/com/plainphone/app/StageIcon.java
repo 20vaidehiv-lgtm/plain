@@ -21,6 +21,7 @@ final class StageIcon extends Drawable {
     static final String TERMINAL = "P:M4 6l6 6-6 6M12 18h8";
     static final String MONITOR = "R:3,4,18,12,2|P:M8 20h8M12 16v4";
     static final String PULSE = "P:M3 12h4l3-8 4 16 3-8h4";
+    static final String BARS = "P:M4 20h16M7 16v-5M12 16V5M17 16V8";
     static final String GLOBE = "C:12,12,9|P:M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18";
     static final String SYNC = "P:M20 7a8 8 0 00-14-2M4 4v4h4M4 17a8 8 0 0014 2M20 20v-4h-4";
     static final String PLUS = "P:M12 5v14M5 12h14";

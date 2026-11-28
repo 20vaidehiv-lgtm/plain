@@ -12,7 +12,7 @@ enum StageKind {
     VAULT("vault", "Vault", StageIcon.LOCK, 0xFF6D5EF5, 0xFF3B2DB8),
     CHESS("chess", "Chess", StageIcon.PAWN, 0xFF2B3440, 0xFF0F141B),
     MAP("map", "Map", StageIcon.GLOBE, 0xFF2FCB8E, 0xFF128F63),
-    STATS("stats", "Stats", StageIcon.PULSE, 0xFF4C8DFF, 0xFF2753D6),
+    STATS("stats", "Stats", StageIcon.BARS, 0xFF4C8DFF, 0xFF2753D6),
     GITHUB("github", "GitHub", StageIcon.FILE_CODE, 0xFF2B3440, 0xFF0F141B),
     VERCEL("vercel", "Vercel", StageIcon.CHIP, 0xFF2B3440, 0xFF0F141B),
     SUPABASE("supabase", "Supabase", StageIcon.SERVER, 0xFF2FCB8E, 0xFF128F63),

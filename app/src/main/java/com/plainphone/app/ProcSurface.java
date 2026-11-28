@@ -343,7 +343,8 @@ final class ProcSurface extends LinearLayout {
     private LinearLayout tableRow() {
         LinearLayout r = new LinearLayout(ctx);
         r.setOrientation(LinearLayout.HORIZONTAL);
-        r.setPadding(side(), dp(Skin.cur().stage ? 8 : 10), side(), dp(Skin.cur().stage ? 8 : 10));
+        // The header stands outside the table: its inset is the rows' plus, in Stage, the card's margin.
+        r.setPadding(dp(20), dp(Skin.cur().stage ? 8 : 10), dp(20), dp(Skin.cur().stage ? 8 : 10));
         return r;
     }
 
@@ -452,7 +453,7 @@ final class ProcSurface extends LinearLayout {
             } else {
                 row = new LinearLayout(ctx);
                 row.setOrientation(LinearLayout.HORIZONTAL);
-                row.setPadding(dp(20), dp(9), dp(20), dp(9));
+                row.setPadding(side(), dp(9), side(), dp(9));
                 StateListDrawable bg = new StateListDrawable();
                 bg.addState(new int[]{android.R.attr.state_pressed}, UiKit.pressedFill());
                 bg.setEnterFadeDuration(120);
