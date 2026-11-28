@@ -49,7 +49,11 @@ final class StageWindowView extends LinearLayout {
     private final View maximize;
     private final ImageViewHolder fullscreenIcon = new ImageViewHolder();
     private final java.util.List<View> extras = new java.util.ArrayList<>();
+    /** The window's outline: its fill shows only as the ring around {@link #card}. */
     private final GradientDrawable back = new GradientDrawable();
+    /** The title bar and content, held inside the ring. */
+    private final LinearLayout card;
+    private final GradientDrawable cardBack = new GradientDrawable();
     /** Covering the whole screen: no corners, border or resizing. */
     private boolean fullscreen;
     private boolean focusedWindow;
@@ -80,14 +84,19 @@ final class StageWindowView extends LinearLayout {
         boolean light = kind.light();
         int barInk = light ? StagePalette.LIGHT.ink : BAR_INK;
         int barIcon = light ? 0xFF5B6478 : BAR_ICON;
-        // Opaque: windows can lie over one another.
-        back.setColor(light ? 0xFFEDEFF7 : BODY);
         back.setCornerRadius(dp(RADIUS));
         setBackground(back);
         setClipToOutline(true);
         setElevation(dp(7));   // the same for all, so the order of the children still decides what is on top
-        // The border is drawn over the content, which runs to the edges.
-        setPadding(0, 0, 0, 0);
+        // The border is a ring of this view's own fill. Drawn as a stroke over content that runs to
+        // the edge, the pale body showed through the smoothed pixels at the corners.
+        card = new LinearLayout(c);
+        card.setOrientation(VERTICAL);
+        // Opaque: windows can lie over one another.
+        cardBack.setColor(light ? 0xFFEDEFF7 : BODY);
+        card.setBackground(cardBack);
+        card.setClipToOutline(true);
+        addView(card, new LayoutParams(StageViews.MATCH, StageViews.MATCH));
 
         LinearLayout bar = new LinearLayout(c);
         bar.setGravity(Gravity.CENTER_VERTICAL);
@@ -154,12 +163,12 @@ final class StageWindowView extends LinearLayout {
                 "Close " + kind.label, listener::onClose);
         bar.addView(close, new LayoutParams(dp(30), StageViews.MATCH));
         bar.setOnTouchListener(this::onBarTouch);
-        addView(bar, new LayoutParams(StageViews.MATCH, dp(36)));
+        card.addView(bar, new LayoutParams(StageViews.MATCH, dp(36)));
 
         if (body.getParent() != null) ((ViewGroup) body.getParent()).removeView(body);
         FrameLayout holder = new FrameLayout(c);
         holder.addView(body, new FrameLayout.LayoutParams(StageViews.MATCH, StageViews.MATCH));
-        addView(holder, new LayoutParams(StageViews.MATCH, 0, 1f));
+        card.addView(holder, new LayoutParams(StageViews.MATCH, 0, 1f));
 
         if (light) {
             if (content instanceof StageLight) ((StageLight) content).useLightWindow();
@@ -232,15 +241,11 @@ final class StageWindowView extends LinearLayout {
 
     void setFocusedWindow(boolean focused) {
         focusedWindow = focused;
-        if (fullscreen) {
-            setForeground(null);
-            return;
-        }
-        GradientDrawable border = new GradientDrawable();
-        border.setColor(0);
-        border.setCornerRadius(dp(RADIUS));
-        border.setStroke(dp(focused ? 1.6f : 1f), focused ? StageUi.VIOLET : 0x40FFFFFF);
-        setForeground(border);
+        int ring = fullscreen ? 0 : dp(1.6f);
+        back.setColor(focused ? StageUi.VIOLET : kind.light() ? 0xFFD3D7E4 : 0xFF4B515C);
+        cardBack.setCornerRadius(fullscreen ? 0 : dp(RADIUS) - ring);
+        if (getPaddingLeft() != ring) setPadding(ring, ring, ring, ring);
+        card.invalidateOutline();
     }
 
     // --- gestures ---------------------------------------------------------------
