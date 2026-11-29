@@ -40,12 +40,8 @@ final class DevAccount {
     }
 
     String displayKind() {
-        switch (kind) {
-            case GITHUB: return "GitHub";
-            case VERCEL: return "Vercel";
-            case SUPABASE: return "Supabase";
-            default: return kind;
-        }
+        CloudService service = CloudService.of(kind);
+        return service == null ? kind : service.name;
     }
 
     boolean isWatched(String key) {

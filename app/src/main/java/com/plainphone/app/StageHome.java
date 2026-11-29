@@ -1100,6 +1100,12 @@ final class StageHome implements DevService.StateListener, StageLibrary.Host, St
         activity.startActivity(new Intent(activity, WorkspaceActivity.class));
     }
 
+    @Override public void openCloud() {
+        closeOverlay();
+        activity.startActivity(new Intent(activity, CloudActivity.class)
+                .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
+    }
+
     @Override public void openSandbox() {
         closeOverlay();
         // The sandbox sits in the Dev section, so its lock covers it here too.

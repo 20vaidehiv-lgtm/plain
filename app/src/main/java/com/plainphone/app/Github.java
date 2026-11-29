@@ -24,6 +24,22 @@ final class Github {
     static final String[] HOSTS = {"api.github.com"};
     private static final String API = "https://api.github.com";
 
+    static CloudService service() {
+        return new CloudService(DevAccount.GITHUB, "GitHub", CloudService.CODE_GROUP, "#ffffff",
+                "Personal access token",
+                "Developer settings, Tokens. Read access to repositories; Actions write to re-run.", null) {
+            @Override Found connect(String token, String extra) throws Exception {
+                String login = Http.getObject(API + "/user", token, HOSTS, headers()).optString("login");
+                if (login.isEmpty()) throw new Http.HttpException(401, "", java.util.Collections.emptyMap());
+                return new Found(login, "");
+            }
+
+            @Override CloudReport report(Context c, DevAccount a, String token) throws Exception {
+                return Github.report(c, a, token);
+            }
+        };
+    }
+
     static Map<String, String> headers() {
         Map<String, String> h = new HashMap<>();
         h.put("Accept", "application/vnd.github+json");
@@ -86,6 +102,180 @@ final class Github {
         } finally {
             pool.shutdown();
         }
+    }
+
+    static CloudReport report(Context ctx, DevAccount a, String token) throws Exception {
+        CloudReport r = new CloudReport();
+        r.sections = sections(ctx, a, token);
+        judge(r);
+        for (int i = 0; i < a.watch.size() && i < WATCHED; i++) {
+            String repo = a.watch.get(i);
+            try {
+                runs(r, repo, Http.getObject(API + "/repos/" + repo + "/actions/runs?per_page=5", token,
+                        HOSTS, headers()).optJSONArray("workflow_runs"));
+            } catch (Exception ignored) {
+                r.partial = true;
+            }
+        }
+        try {
+            activity(r, Http.getArray(API + "/users/" + Http.q(a.label) + "/events?per_page=30", token,
+                    HOSTS, headers()));
+        } catch (Exception ignored) {
+        }
+        try {
+            Contributions c = contributions(token);
+            r.heatmap = c.grid;
+            r.heatmapTotal = c.total;
+            double[] daily = lastDays(c.grid, 30);
+            r.trend = daily;
+            r.charts.add(new CloudReport.Chart("Contributions, last 30 days", true, daily,
+                    CloudReport.dayTips(daily, "contribution", "contributions"), "30 days ago", "today"));
+        } catch (Exception ignored) {
+            // The numbers above stand on their own when the calendar cannot be read.
+        }
+        return r;
+    }
+
+    /** Watched repositories whose runs are read for the feed. */
+    private static final int WATCHED = 8;
+    private static final int LOG_LINES = 300;
+
+    /** Feed entries, logs and re-runs from a repository's newest workflow runs. */
+    static void runs(CloudReport r, String repo, JSONArray runs) {
+        boolean judged = false;
+        for (int i = 0; runs != null && i < runs.length(); i++) {
+            JSONObject run = runs.optJSONObject(i);
+            if (run == null || !"completed".equals(run.optString("status"))) continue;
+            long id = run.optLong("id");
+            boolean failed = "failure".equals(run.optString("conclusion"));
+            r.events.add(new CloudEvent("gh-run|" + id + "|" + run.optInt("run_attempt", 1),
+                    CloudReport.DEPLOY, failed ? CloudReport.Health.BAD : CloudReport.Health.OK,
+                    run.optString("name", "run") + " " + run.optString("conclusion") + " · " + repo,
+                    run.optString("head_branch"), run.optString("html_url", null), repo,
+                    millis(run.optString("updated_at"))));
+            if (judged) continue;
+            judged = true;
+            r.logs.add(new CloudReport.LogSource(repo, repo + " · " + run.optString("name", "run"),
+                    token -> jobLog(token, repo, id)));
+            if (failed) {
+                for (CloudReport.Issue issue : r.issues) {
+                    if (repo.equals(issue.resource)) issue.listed = true;
+                }
+                r.actions.add(new CloudReport.Action(repo, "Re-run failed jobs of " + repo,
+                        "GitHub runs the failed jobs again.",
+                        token -> Http.send("POST", API + "/repos/" + repo + "/actions/runs/" + id
+                                + "/rerun-failed-jobs", token, HOSTS, null, headers())));
+            }
+        }
+    }
+
+    /** The log of a run's failed job, or of its first job. */
+    private static List<CloudReport.LogLine> jobLog(String token, String repo, long runId) throws Exception {
+        JSONArray jobs = Http.getObject(API + "/repos/" + repo + "/actions/runs/" + runId + "/jobs", token,
+                HOSTS, headers()).optJSONArray("jobs");
+        long job = 0;
+        for (int i = 0; jobs != null && i < jobs.length(); i++) {
+            JSONObject j = jobs.getJSONObject(i);
+            if (job == 0 || "failure".equals(j.optString("conclusion"))) job = j.optLong("id");
+            if ("failure".equals(j.optString("conclusion"))) break;
+        }
+        if (job == 0) return new ArrayList<>();
+        // The log lives on a storage server: follow by hand so the token stays with GitHub.
+        String where = Http.redirect(API + "/repos/" + repo + "/actions/jobs/" + job + "/logs", token,
+                HOSTS, headers());
+        if (where == null) return new ArrayList<>();
+        return lines(Http.get(where, null, null, null).body);
+    }
+
+    /** The last lines of a job log, each starting with its time. */
+    static List<CloudReport.LogLine> lines(String log) {
+        String[] all = log.split("\r?\n");
+        List<CloudReport.LogLine> out = new ArrayList<>();
+        for (int i = Math.max(0, all.length - LOG_LINES); i < all.length; i++) {
+            String text = all[i];
+            long time = 0;
+            int space = text.indexOf(' ');
+            if (space > 18) {
+                time = millis(text.substring(0, space));
+                if (time > 0) text = text.substring(space + 1);
+            }
+            String level = text.startsWith("##[error]") ? "bad" : text.startsWith("##[warning]") ? "warn" : "info";
+            String words = text.replaceFirst("^##\\[[a-z-]+\\]", "");
+            if (!words.isEmpty()) out.add(new CloudReport.LogLine(time, level, words));
+        }
+        return out;
+    }
+
+    /** Pushes, pull requests and releases from the user's own activity. */
+    static void activity(CloudReport r, JSONArray events) {
+        for (int i = 0; i < events.length(); i++) {
+            JSONObject e = events.optJSONObject(i);
+            if (e == null) continue;
+            JSONObject payload = e.optJSONObject("payload");
+            JSONObject where = e.optJSONObject("repo");
+            if (payload == null || where == null) continue;
+            String repo = where.optString("name"), type = e.optString("type");
+            String title, detail = repo, url = "https://github.com/" + repo;
+            if ("PushEvent".equals(type)) {
+                title = "Pushed to " + payload.optString("ref").replaceFirst("^refs/heads/", "");
+            } else if ("PullRequestEvent".equals(type)) {
+                JSONObject pr = payload.optJSONObject("pull_request");
+                String action = payload.optString("action");
+                if (pr != null && pr.optBoolean("merged")) action = "merged";
+                title = "PR #" + payload.optInt("number") + " " + action;
+                url = url + "/pull/" + payload.optInt("number");
+            } else if ("ReleaseEvent".equals(type)) {
+                JSONObject release = payload.optJSONObject("release");
+                title = "Released " + (release == null ? "" : release.optString("tag_name"));
+            } else {
+                continue;
+            }
+            r.events.add(new CloudEvent("gh|" + e.optString("id"), CloudReport.CODE, CloudReport.Health.OK,
+                    title, detail, url, repo, millis(e.optString("created_at"))));
+        }
+    }
+
+    /** Headline, numbers and problems from the sections. */
+    static void judge(CloudReport r) {
+        int prs = 0, reviews = 0, issues = 0;
+        for (ServiceData.Section s : r.sections) {
+            for (ServiceData.Row row : s.rows) {
+                if ("unavailable".equals(row.subtitle)) r.partial = true;
+            }
+            if ("My open PRs".equals(s.header)) prs = s.rows.size();
+            else if ("Review requested".equals(s.header)) reviews = s.rows.size();
+            else if ("Assigned issues".equals(s.header)) issues = s.rows.size();
+            else if ("Actions".equals(s.header)) {
+                for (ServiceData.Row row : s.rows) {
+                    if (Boolean.FALSE.equals(row.ok)) {
+                        r.issues.add(new CloudReport.Issue(CloudReport.Health.BAD, row.title,
+                                row.subtitle, row.url).of(CloudReport.DEPLOY, row.title));
+                    }
+                }
+            }
+        }
+        r.value = count(reviews);
+        r.label = reviews == 1 ? "review requested" : "reviews requested";
+        r.kpis.add(new CloudReport.Kpi("To review", count(reviews)));
+        r.kpis.add(new CloudReport.Kpi("My PRs", count(prs)));
+        r.kpis.add(new CloudReport.Kpi("Issues", count(issues)));
+    }
+
+    /** The searches ask for 20 results, so 20 means "at least". */
+    private static String count(int n) {
+        return n >= 20 ? "20+" : String.valueOf(n);
+    }
+
+    /** The newest {@code days} days of a contribution grid, oldest first. */
+    static double[] lastDays(int[][] grid, int days) {
+        double[] out = new double[days];
+        int at = days - 1;
+        for (int w = grid.length - 1; w >= 0 && at >= 0; w--) {
+            for (int d = 6; d >= 0 && at >= 0; d--) {
+                if (grid[w][d] >= 0) out[at--] = grid[w][d];
+            }
+        }
+        return out;
     }
 
     /** Unwrap a {@link Future} back to its checked exception so callers keep seeing
