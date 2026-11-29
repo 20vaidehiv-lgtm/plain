@@ -154,7 +154,7 @@ final class Vercel {
             try {
                 JSONObject o = Http.getObject(
                         API + "/v1/query/web-analytics/visits/count?projectId=" + Http.q(id)
-                                + "&since=" + since + team(a),
+                                + "&since=" + since + "&until=" + System.currentTimeMillis() + team(a),
                         token, HOSTS, null);
                 JSONObject d = o.optJSONObject("data");
                 if (d == null) continue;

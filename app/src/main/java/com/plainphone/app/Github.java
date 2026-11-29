@@ -199,9 +199,9 @@ final class Github {
                 time = millis(text.substring(0, space));
                 if (time > 0) text = text.substring(space + 1);
             }
-            if (text.isEmpty()) continue;
             String level = text.startsWith("##[error]") ? "bad" : text.startsWith("##[warning]") ? "warn" : "info";
-            out.add(new CloudReport.LogLine(time, level, text.replaceFirst("^##\\[[a-z-]+\\]", "")));
+            String words = text.replaceFirst("^##\\[[a-z-]+\\]", "");
+            if (!words.isEmpty()) out.add(new CloudReport.LogLine(time, level, words));
         }
         return out;
     }
