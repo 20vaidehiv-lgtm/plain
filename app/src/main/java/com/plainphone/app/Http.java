@@ -110,6 +110,48 @@ final class Http {
         return request("POST", url, bearer, allowHosts, payload, headers).asArray();
     }
 
+    /**
+     * A change to a service: any method, with or without a JSON body. The answer, often empty, is
+     * returned as text.
+     */
+    static String send(String method, String url, String bearer, String[] allowHosts,
+                       JSONObject body, Map<String, String> headers) throws IOException {
+        byte[] payload = body != null ? body.toString().getBytes(StandardCharsets.UTF_8)
+                : "GET".equals(method) ? null : new byte[0];
+        return request(method, url, bearer, allowHosts, payload, headers).body;
+    }
+
+    /**
+     * Where {@code url} redirects to, without following it: so the token is not carried to the
+     * other server. Null if it does not redirect.
+     */
+    static String redirect(String url, String bearer, String[] allowHosts,
+                           Map<String, String> headers) throws IOException {
+        URL parsed = new URL(url);
+        if (!"https".equalsIgnoreCase(parsed.getProtocol())) throw new IOException("refusing non-https url");
+        HttpsURLConnection c = (HttpsURLConnection) parsed.openConnection();
+        try {
+            c.setConnectTimeout(CONNECT_TIMEOUT_MS);
+            c.setReadTimeout(READ_TIMEOUT_MS);
+            c.setInstanceFollowRedirects(false);
+            c.setRequestProperty("User-Agent", "plain-dev/1");
+            if (bearer != null && !bearer.isEmpty() && hostAllowed(parsed.getHost(), allowHosts)) {
+                c.setRequestProperty("Authorization", "Bearer " + bearer);
+            }
+            if (headers != null) {
+                for (Map.Entry<String, String> e : headers.entrySet()) {
+                    c.setRequestProperty(e.getKey(), e.getValue());
+                }
+            }
+            int status = c.getResponseCode();
+            if (status >= 300 && status < 400) return c.getHeaderField("Location");
+            if (status >= 400) throw new HttpException(status, "", c.getHeaderFields());
+            return null;
+        } finally {
+            c.disconnect();
+        }
+    }
+
     private static Response request(String method, String url, String bearer, String[] allowHosts,
                                     byte[] payload, Map<String, String> extraHeaders)
             throws IOException {

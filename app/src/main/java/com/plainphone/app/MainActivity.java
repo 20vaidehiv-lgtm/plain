@@ -3158,6 +3158,9 @@ public class MainActivity extends Activity implements SelectionHost, SearchEngin
         java.util.List<DevAccount> cloud = DevAccount.all(this);
         if (!cloud.isEmpty()) {
             rows.add(new SearchResultsAdapter.Header("Cloud"));
+            rows.add(new SearchResult(SearchResult.Kind.DEV, "Overview", "Status of every account", -1,
+                    () -> startActivity(new Intent(this, CloudActivity.class)
+                            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))));
             for (DevAccount a : cloud) {
                 String label = (a.label == null || a.label.isEmpty())
                         ? a.displayKind() : a.displayKind() + " · " + a.label;

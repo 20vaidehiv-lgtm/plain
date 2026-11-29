@@ -519,6 +519,31 @@
             android:theme="@style/Theme.PlainPhone" />
 
         <activity
+            android:name=".CloudActivity"
+            android:exported="false"
+            android:taskAffinity="com.plainphone.app.dev"
+            android:autoRemoveFromRecents="false"
+            android:theme="@style/Theme.PlainPhone" />
+
+        <activity
+            android:name=".CloudEventActivity"
+            android:exported="false"
+            android:taskAffinity="com.plainphone.app.dev"
+            android:theme="@style/Theme.PlainPhone" />
+
+        <activity
+            android:name=".CloudAddActivity"
+            android:exported="false"
+            android:taskAffinity="com.plainphone.app.dev"
+            android:windowSoftInputMode="adjustResize"
+            android:theme="@style/Theme.PlainPhone" />
+
+        <service
+            android:name=".CloudCheckJob"
+            android:exported="false"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
+
+        <activity
             android:name=".CloudPanelActivity"
             android:exported="false"
             android:taskAffinity="com.plainphone.app.dev"

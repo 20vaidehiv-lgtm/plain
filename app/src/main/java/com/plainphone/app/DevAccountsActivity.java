@@ -15,7 +15,6 @@ import android.widget.ScrollView;
 import android.widget.TextView;
 import android.widget.Toast;
 
-import org.json.JSONObject;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -51,20 +50,19 @@ public class DevAccountsActivity extends Activity {
         render();
     }
 
-    private static final String[] KINDS = {DevAccount.GITHUB, DevAccount.VERCEL, DevAccount.SUPABASE};
-
     private void render() {
         font = Fonts.current(this);
         root.removeAllViews();
 
-        root.addView(row("+ Add account", null, Color.GRAY, v -> pickKind(), null));
+        root.addView(row("+ Add account", null, Color.GRAY,
+                v -> startActivity(new android.content.Intent(this, CloudAddActivity.class)), null));
 
         List<DevAccount> accounts = DevAccount.all(this);
         if (accounts.isEmpty()) {
             root.addView(hint("No accounts yet. Paste a Personal Access Token to connect a service."));
         } else {
-            for (String kind : KINDS) {
-                List<DevAccount> ofKind = DevAccount.ofKind(this, kind);
+            for (CloudService service : CloudService.all()) {
+                List<DevAccount> ofKind = DevAccount.ofKind(this, service.kind);
                 if (ofKind.isEmpty()) continue;
                 root.addView(sectionLabel(ofKind.get(0).displayKind()));
                 for (DevAccount a : ofKind) {
@@ -87,6 +85,10 @@ public class DevAccountsActivity extends Activity {
         root.addView(sectionLabel("Watching"));
         if (DevAccount.SUPABASE.equals(a.kind)) {
             root.addView(hint("Supabase watches its one project (" + a.base + ")."));
+            return;
+        }
+        if (!DevAccount.GITHUB.equals(a.kind) && !DevAccount.VERCEL.equals(a.kind)) {
+            root.addView(hint("Everything this token can see is shown."));
             return;
         }
         TextView loading = hint("Loading…");
@@ -157,90 +159,18 @@ public class DevAccountsActivity extends Activity {
         return r;
     }
 
-    // --- add flow ------------------------------------------------------
-
-    private void pickKind() {
-        final String[] labels = {"GitHub", "Vercel", "Supabase"};
-        final String[] kinds = {DevAccount.GITHUB, DevAccount.VERCEL, DevAccount.SUPABASE};
-        VaultUi.menu(this, "Add account", labels, new VaultUi.Choice[]{
-                () -> promptToken(kinds[0]),
-                () -> promptToken(kinds[1]),
-                () -> promptToken(kinds[2]),
-        });
-    }
-
-    private void promptToken(String kind) {
-        String hint = DevAccount.GITHUB.equals(kind)
-                ? "GitHub personal access token"
-                : DevAccount.VERCEL.equals(kind) ? "Vercel token" : "Supabase access token";
-        UiKit.textPrompt(this, hint, "", "Connect", token -> {
-            String t = token == null ? "" : token.trim();
-            if (t.isEmpty()) return;
-            if (DevAccount.SUPABASE.equals(kind)) {
-                UiKit.textPrompt(this, "Project ref", "", "Connect",
-                        ref -> validateAndSave(kind, t, ref == null ? "" : ref.trim()));
-            } else {
-                validateAndSave(kind, t, "");
-            }
-        });
-    }
-
-    private void validateAndSave(String kind, String token, String ref) {
-        Toast.makeText(this, "Checking…", Toast.LENGTH_SHORT).show();
-        NetIo.POOL.execute(() -> {
-            String label = null, base = "";
-            String err = null;
-            try {
-                if (DevAccount.GITHUB.equals(kind)) {
-                    JSONObject o = Http.getObject("https://api.github.com/user",
-                            token, Github.HOSTS, Github.headers());
-                    label = o.optString("login");
-                } else if (DevAccount.VERCEL.equals(kind)) {
-                    JSONObject o = Http.getObject("https://api.vercel.com/v2/user",
-                            token, Vercel.HOSTS, null);
-                    JSONObject u = o.optJSONObject("user");
-                    label = u != null ? u.optString("username") : o.optString("username");
-                } else {
-                    label = Supabase.projectName(token, ref);
-                    if (label == null) err = "No project “" + ref + "” for this token.";
-                    base = ref;
-                }
-            } catch (Exception e) {
-                err = friendly(e);
-            }
-            final String fLabel = label, fBase = base, fErr = err;
-            NetIo.MAIN.post(() -> {
-                if (isFinishing()) return;
-                if (fErr != null || fLabel == null || fLabel.isEmpty()) {
-                    Toast.makeText(this, fErr != null ? fErr : "Could not verify token",
-                            Toast.LENGTH_LONG).show();
-                    return;
-                }
-                DevAccount a = new DevAccount(DevAccount.newId(), kind, fLabel, fBase);
-                a.save(this, token);
-                selectedId = a.id;
-                render();
-            });
-        });
-    }
-
     private void confirmRemove(DevAccount a) {
         VaultUi.confirm(this, "Remove " + a.displayKind() + "?", "Its saved token is deleted too.",
                 "Remove", () -> {
                     DevAccount.remove(this, a.id);
+                    CloudHistory.forget(this, a.id);
                     if (a.id.equals(selectedId)) selectedId = null;
                     render();
                 }, "Cancel", null);
     }
 
     private static String friendly(Exception e) {
-        if (e instanceof Http.HttpException) {
-            int s = ((Http.HttpException) e).status;
-            if (s == 401 || s == 403) return "Token rejected (" + s + ").";
-            if (s == 429) return "Rate limited - try again shortly.";
-            return "Service error " + s + ".";
-        }
-        return "Network error.";
+        return ServicePanel.friendly(e);
     }
 
     // --- small views -------------------------------------------------
