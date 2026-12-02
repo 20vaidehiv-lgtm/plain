@@ -177,7 +177,20 @@ class FileIndex {
     private static void walkAll(List<File> roots, List<Entry> out) {
         if (roots.isEmpty()) return;
 
-        ForkJoinPool pool = new ForkJoinPool(Math.max(2, Runtime.getRuntime().availableProcessors()));
+        // A few threads at background priority: a scan that starts under a key press (search asks for a
+        // fresh index every five minutes) must not take the cores the keyboard is drawn with.
+        ForkJoinPool pool = new ForkJoinPool(Math.min(3, Math.max(2, Runtime.getRuntime().availableProcessors() / 2)),
+                p -> new java.util.concurrent.ForkJoinWorkerThread(p) {
+                    @Override
+                    protected void onStart() {
+                        super.onStart();
+                        try {
+                            android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND);
+                        } catch (RuntimeException ignored) {
+                            // not on a phone
+                        }
+                    }
+                }, null, false);
         ConcurrentLinkedQueue<Entry> collected = new ConcurrentLinkedQueue<>();
         Set<String> visited = ConcurrentHashMap.newKeySet();
         AtomicInteger count = new AtomicInteger();

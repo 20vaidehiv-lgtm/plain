@@ -7,7 +7,7 @@ import java.io.File;
 /** One row of keyboard search: what it shows, what a tap inserts, and what its arrow opens. */
 final class KbHit {
 
-    enum Kind { FILE, CONTENT, CONTACT, NOTE, TODO, WEB, RECENT, LOCKED, PLUGIN, PERMISSION, HINT }
+    enum Kind { FILE, CONTENT, CONTACT, NOTE, TODO, WEB, RECENT, LOCKED, PLUGIN, PERMISSION, HINT, RESULT }
 
     final Kind kind;
     final String title, subtitle;
@@ -22,6 +22,9 @@ final class KbHit {
     final String access;
     /** LOCKED only: the section whose PIN unlocks it from the keyboard, or null (open Plain instead). */
     final Lock lock;
+    /** RESULT only: which of the home search's sources the row came from, and the query that found it. */
+    SearchResult.Kind from;
+    String query;
 
     private KbHit(Kind kind, String title, String subtitle, String insert, File file, Intent open,
                   String section, String access, Lock lock) {
@@ -77,6 +80,18 @@ final class KbHit {
 
     static KbHit permission(String title, String access) {
         return new KbHit(Kind.PERMISSION, title, "Tap to allow", null, null, null, "DEVICE", access, null);
+    }
+
+    /**
+     * A row of the home search's own sources (apps, commands, calculator, settings...). A tap opens it in
+     * an invisible Activity, which runs the same search again and picks this row, so it behaves exactly
+     * as it does at home. {@code insert} is what a tap types instead (a calculator answer), or null.
+     */
+    static KbHit result(SearchResult r, String section, String query, String insert) {
+        KbHit h = new KbHit(Kind.RESULT, r.title, r.subtitle, insert, null, null, section, null, null);
+        h.from = r.kind;
+        h.query = query;
+        return h;
     }
 
     static KbHit hint(String text) {

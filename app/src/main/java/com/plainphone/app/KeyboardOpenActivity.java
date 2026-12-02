@@ -17,7 +17,8 @@ import java.io.File;
 public class KeyboardOpenActivity extends Activity {
 
     private static final String EXTRA_FILE = "file", EXTRA_INTENT = "intent", EXTRA_WEB = "web",
-            EXTRA_ACCESS = "access", EXTRA_SHARE = "share";
+            EXTRA_ACCESS = "access", EXTRA_SHARE = "share", EXTRA_QUERY = "query", EXTRA_FROM = "from",
+            EXTRA_TITLE = "title", EXTRA_SUBTITLE = "subtitle";
 
     /** The intent that opens {@code hit}, or null when it has nothing to open. */
     static Intent forHit(Context ctx, KbHit hit) {
@@ -26,6 +27,9 @@ public class KeyboardOpenActivity extends Activity {
             case FILE:
             case CONTENT:
                 return go.putExtra(EXTRA_FILE, hit.file.getAbsolutePath());
+            case RESULT:
+                return hit.from == null ? null : go.putExtra(EXTRA_QUERY, hit.query).putExtra(EXTRA_FROM, hit.from.name())
+                        .putExtra(EXTRA_TITLE, hit.title).putExtra(EXTRA_SUBTITLE, hit.subtitle == null ? "" : hit.subtitle);
             case WEB:
             case RECENT:
                 return hit.open == null ? null : go.putExtra(EXTRA_INTENT, hit.open).putExtra(EXTRA_WEB, true);
@@ -78,6 +82,13 @@ public class KeyboardOpenActivity extends Activity {
                 finish();
                 return;
             }
+            String found = in.getStringExtra(EXTRA_QUERY);
+            if (found != null) {
+                openResult(found, in.getStringExtra(EXTRA_FROM), in.getStringExtra(EXTRA_TITLE),
+                        in.getStringExtra(EXTRA_SUBTITLE));
+                finish();
+                return;
+            }
             String path = in.getStringExtra(EXTRA_FILE);
             Intent target = in.getParcelableExtra(EXTRA_INTENT);
             if (path != null) {
@@ -91,6 +102,34 @@ public class KeyboardOpenActivity extends Activity {
             android.widget.Toast.makeText(this, "Nothing can open this", android.widget.Toast.LENGTH_SHORT).show();
         }
         finish();
+    }
+
+    /**
+     * Opens a row the keyboard showed from the home search: searches again for the same words, finds the
+     * row by its kind and text, and runs it as the home screen would, gates included.
+     */
+    private void openResult(String query, String from, String title, String subtitle) {
+        AppRepository apps = new AppRepository(this);
+        apps.set(apps.load());
+        SearchEngine engine = new SearchEngine(new SearchEngine.Host() {
+            @Override public Context context() { return KeyboardOpenActivity.this; }
+            @Override public java.util.List<SearchResult> appResults(TextMatch.Query q) {
+                return apps.results(q, info -> apps.launch(KeyboardOpenActivity.this, info));
+            }
+            @Override public void refresh() {}
+            @Override public void onDeviceResults() {}
+        }, SearchEngine.OPENERS);
+        engine.setQuery(query);
+        for (java.util.List<SearchResult> rows : engine.search().values()) {
+            for (SearchResult r : rows) {
+                String sub = r.subtitle == null ? "" : r.subtitle;
+                if (r.kind.name().equals(from) && r.title.equals(title) && sub.equals(subtitle)) {
+                    engine.activate(r);
+                    return;
+                }
+            }
+        }
+        android.widget.Toast.makeText(this, "That is no longer there", android.widget.Toast.LENGTH_SHORT).show();
     }
 
     @Override

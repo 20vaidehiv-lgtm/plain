@@ -64,8 +64,11 @@ public class TypingControllerTest {
             return t.isEmpty() || t.endsWith(". ") || t.endsWith("\n") ? 1 : 0;
         }
 
+        int changes;
+
         @Override
         public void changed() {
+            changes++;
         }
     }
 
@@ -341,5 +344,57 @@ public class TypingControllerTest {
         c.configure("en", "QWERTY", true, true, words("en", "hat", "x1", "x2", "hot"), m);
         type(c, "my hit ");
         assertEquals("my hot ", f.text.toString());
+    }
+
+    @Test
+    public void aWordWiseBackspaceTakesSpacesAndOneWord() {
+        assertEquals(7, TypingController.wordCut("hello world  "));
+        assertEquals(5, TypingController.wordCut("hello"));
+        assertEquals(2, TypingController.wordCut("hi, "));
+        assertEquals(3, TypingController.wordCut("   "));
+        assertEquals(0, TypingController.wordCut(""));
+        assertEquals(0, TypingController.wordCut(null));
+        assertEquals(5, TypingController.wordCut("it's "));
+    }
+
+    @Test
+    public void heldBackspaceSpeedsUpAndLeavesTheStripAlone() {
+        Field f = new Field();
+        TypingController c = new TypingController(f);
+        c.configure("en", "QWERTY", true, false, english());
+        StringBuilder long_ = new StringBuilder();
+        for (int i = 0; i < 40; i++) long_.append("word").append(i).append(' ');
+        f.text.append(long_);
+        int before = f.changes;
+        int length = f.text.length();
+        for (int n = 1; n <= 7; n++) c.onBackspaceHeld(n);          // a letter at a time at first
+        assertEquals(length - 7, f.text.length());
+        for (int n = 8; n <= 15; n++) c.onBackspaceHeld(n);         // then two at a time
+        assertEquals(length - 7 - 16, f.text.length());
+        for (int n = 16; n <= 23; n++) c.onBackspaceHeld(n);        // then four
+        assertEquals(length - 7 - 16 - 32, f.text.length());
+        int mid = f.text.length();
+        String tail = f.text.toString();
+        c.onBackspaceHeld(24);                                       // then a whole word
+        int cut = TypingController.wordCut(tail);
+        assertTrue(cut >= 1);
+        assertEquals(mid - cut, f.text.length());
+        assertEquals("the strip is not recomputed while held", before, f.changes);
+        c.endBackspaceHold();
+        assertEquals("one update when let go", before + 1, f.changes);
+        c.endBackspaceHold();
+        assertEquals(before + 1, f.changes);
+    }
+
+    @Test
+    public void heldBackspaceOverAComposingWordTakesOneLetterEachTime() {
+        Field f = new Field();
+        TypingController c = new TypingController(f);
+        c.configure("vi", "Telex", false, false, null);
+        type(c, "xin");
+        assertEquals("xin", f.text.toString());
+        for (int n = 20; n <= 21; n++) c.onBackspaceHeld(n);        // far into a hold, but still composing
+        assertEquals("x", f.text.toString());
+        c.endBackspaceHold();
     }
 }

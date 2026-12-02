@@ -42,6 +42,15 @@ final class DevKeyboardView extends View {
         /** Long-press on the globe key: pick a language. */
         default void languagePicker() {
         }
+
+        /** Backspace held down: called at each repeat with how many there have been (1, 2, ...). */
+        default void backspaceHeld(int count) {
+            key(KeyEvent.KEYCODE_DEL, 0);
+        }
+
+        /** Backspace let go after being held. */
+        default void backspaceReleased() {
+        }
     }
 
     private static final class Key {
@@ -73,7 +82,7 @@ final class DevKeyboardView extends View {
     private static final class Press {
         final KeyRect kr;
         float lastX;
-        boolean consumed;
+        boolean consumed, heldBackspace;
         Runnable longPress, repeat;
 
         Press(KeyRect kr, float x) {
@@ -562,11 +571,22 @@ final class DevKeyboardView extends View {
         if (repeats(kr.key.id)) {
             p.consumed = true;
             dispatch(kr.key.id);
+            final boolean bksp = kr.key.id.equals("Bksp");
             p.repeat = new Runnable() {
+                private int count;
+
                 @Override
                 public void run() {
-                    dispatch(kr.key.id);
-                    handler.postDelayed(this, REPEAT_MS);
+                    count++;
+                    // Held backspace deletes faster the longer it is held, unless a modifier is down.
+                    boolean held = bksp && metaNow(true) == 0;
+                    if (held) {
+                        p.heldBackspace = true;
+                        listener.backspaceHeld(count);
+                    } else {
+                        dispatch(kr.key.id);
+                    }
+                    handler.postDelayed(this, held ? count < 6 ? REPEAT_MS : count < 14 ? 34 : 26 : REPEAT_MS);
                 }
             };
             handler.postDelayed(p.repeat, REPEAT_FIRST_MS);
@@ -625,6 +645,10 @@ final class DevKeyboardView extends View {
         if (p.repeat != null) handler.removeCallbacks(p.repeat);
         p.longPress = null;
         p.repeat = null;
+        if (p.heldBackspace) {
+            p.heldBackspace = false;
+            listener.backspaceReleased();
+        }
     }
 
     // ------------------------------------------------------------------- dispatch
