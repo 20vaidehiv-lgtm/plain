@@ -1,6 +1,7 @@
 package com.plainphone.app;
 
 import android.app.Activity;
+import android.content.Context;
 import android.content.Intent;
 import android.os.Handler;
 import android.os.Looper;
@@ -19,7 +20,11 @@ final class SearchEngine {
     private static final long DEVICE_SEARCH_DEBOUNCE_MS = 180;
 
     interface Host {
-        Activity activity();
+        /**
+         * Where the search runs. The rows are made from this, and run from it only when it is an Activity:
+         * the keyboard builds rows from a service and opens them in an invisible Activity.
+         */
+        Context context();
 
         /** Rows for the installed apps matching {@code query}. */
         List<SearchResult> appResults(TextMatch.Query query);
@@ -31,7 +36,14 @@ final class SearchEngine {
         void onDeviceResults();
     }
 
+    /** The phone-wide sources that only open something; what the keyboard borrows from here. */
+    static final java.util.Set<SearchResult.Kind> OPENERS = java.util.Collections.unmodifiableSet(
+            java.util.EnumSet.of(SearchResult.Kind.APP, SearchResult.Kind.ACTION, SearchResult.Kind.RECORDING,
+                    SearchResult.Kind.PLAIN, SearchResult.Kind.SYSTEM));
+
     private final Host host;
+    /** The kinds this engine asks, or null for all. */
+    private final java.util.Set<SearchResult.Kind> only;
     private final Handler handler = new Handler(Looper.getMainLooper());
 
     private String key = "";
@@ -46,7 +58,12 @@ final class SearchEngine {
     private int deviceSearchToken;
 
     SearchEngine(Host host) {
+        this(host, null);
+    }
+
+    SearchEngine(Host host, java.util.Set<SearchResult.Kind> only) {
         this.host = host;
+        this.only = only;
     }
 
     void setQuery(String text) {
@@ -72,14 +89,14 @@ final class SearchEngine {
 
     /** The groups for the current query, in display order. */
     Map<SearchResult.Kind, List<SearchResult>> search() {
-        Activity a = host.activity();
+        Context a = host.context();
         return SearchGroups.build(parsed, this::resultsFor,
                 results -> PickStore.apply(a, results, query.folded));
     }
 
     /** Remember what the user picked from search, then run it. */
     void activate(SearchResult result) {
-        PickStore.record(host.activity(), result, query.folded);
+        PickStore.record(host.context(), result, query.folded);
         result.activate();
     }
 
@@ -88,7 +105,7 @@ final class SearchEngine {
         if (pendingDeviceSearch != null) handler.removeCallbacks(pendingDeviceSearch);
         if (needle.isEmpty() || needle.equals(deviceKey)) return;
 
-        final Activity a = host.activity();
+        final Context a = host.context();
         final int token = ++deviceSearchToken;
         TextMatch.Query words = query;
         ParsedQuery typed = parsed;
@@ -99,7 +116,7 @@ final class SearchEngine {
                     ? DeviceSearch.contacts(a, words) : new ArrayList<SearchResult>();
             List<SearchResult> content = typed.wants(SearchResult.Kind.CONTENT) && Config.isContentSearchEnabled(a)
                     && FileIndex.canWalk(a) ? ContentSearch.search(a, typed, 10) : new ArrayList<SearchResult>();
-            a.runOnUiThread(() -> {
+            handler.post(() -> {
                 if (token != deviceSearchToken) return;
                 deviceKey = needle;
                 deviceFiles = files;
@@ -117,7 +134,8 @@ final class SearchEngine {
     }
 
     private List<SearchResult> resultsFor(SearchResult.Kind kind) {
-        Activity a = host.activity();
+        if (only != null && !only.contains(kind)) return new ArrayList<>();
+        Context a = host.context();
         switch (kind) {
             case APP: return host.appResults(query);
             case ACTION: return QuickActions.results(a, parsed);
@@ -137,7 +155,7 @@ final class SearchEngine {
 
     // --- phone sections -----------------------------------------------------
 
-    private List<SearchResult> noteResults(Activity a) {
+    private List<SearchResult> noteResults(Context a) {
         if (Lock.NOTES.gateActive(a)) return new ArrayList<>();
         List<SearchResult> results = new ArrayList<>();
         List<Note> all = new ArrayList<>(Config.getNotes(a));
@@ -146,7 +164,7 @@ final class SearchEngine {
             int score = TextMatch.score(note.text, query);
             if (score == TextMatch.NO_MATCH) continue;
             results.add(new SearchResult(SearchResult.Kind.NOTE, note.title(), note.preview(), score,
-                    () -> openNote(a, note.id), note));
+                    () -> DeviceSearch.inActivity(a, act -> openNote(act, note.id)), note));
         }
         return results;
     }
@@ -165,7 +183,7 @@ final class SearchEngine {
         a.startActivity(intent);
     }
 
-    private List<SearchResult> todoResults(Activity a) {
+    private List<SearchResult> todoResults(Context a) {
         List<SearchResult> results = new ArrayList<>();
         if (Lock.TODOS.gateActive(a)) return results;
         List<Todo> todos = Todos.load(a);
@@ -180,7 +198,7 @@ final class SearchEngine {
         return results;
     }
 
-    private SearchResult todoRow(Activity a, Todos.Item item, int rank) {
+    private SearchResult todoRow(Context a, Todos.Item item, int rank) {
         Todo todo = item.todo;
         int index = item.index;
         SearchResult result = new SearchResult(SearchResult.Kind.TODO,
@@ -206,14 +224,14 @@ final class SearchEngine {
         return due != null ? "due " + due : null;
     }
 
-    private List<SearchResult> recordingResults(Activity a) {
+    private List<SearchResult> recordingResults(Context a) {
         List<SearchResult> results = new ArrayList<>();
         if (Lock.RECORDER.gateActive(a)) return results;
         for (Recording r : Recorder.orderedAll(a)) {
             int score = TextMatch.score(r.displayName(), query);
             if (score == TextMatch.NO_MATCH) continue;
             results.add(new SearchResult(SearchResult.Kind.RECORDING, r.displayName(),
-                    r.subtitle(), score, () -> openRecording(a, r.id), r));
+                    r.subtitle(), score, () -> DeviceSearch.inActivity(a, act -> openRecording(act, r.id)), r));
         }
         return results;
     }
@@ -235,14 +253,15 @@ final class SearchEngine {
 
     // --- device and web -----------------------------------------------------
 
-    private List<SearchResult> fileResults(Activity a) {
+    private List<SearchResult> fileResults(Context a) {
         if (!Config.isFileSearchEnabled(a)) return new ArrayList<>();
 
         boolean fullAccess = FileIndex.canWalk(a);
         if (!fullAccess && !DeviceSearch.canSearchFiles(a)) {
 
             SearchResult ask = new SearchResult(SearchResult.Kind.FILE, "Search files on this phone",
-                    "Tap to allow access", 0, () -> DeviceSearch.requestFullFileAccess(a));
+                    "Tap to allow access", 0,
+                    () -> DeviceSearch.inActivity(a, DeviceSearch::requestFullFileAccess));
             return singleRow(ask.prompt());
         }
 
@@ -260,17 +279,18 @@ final class SearchEngine {
 
             results.add(new SearchResult(SearchResult.Kind.FILE,
                     "Search folders and all files", "Tap to allow full file access",
-                    Integer.MAX_VALUE, () -> DeviceSearch.requestAllFilesAccess(a)).prompt());
+                    Integer.MAX_VALUE, () -> DeviceSearch.inActivity(a, DeviceSearch::requestAllFilesAccess)).prompt());
         }
         return results;
     }
 
     /** Rows for "Inside files": the matches found by the background search, or what is stopping it. */
-    private List<SearchResult> contentResults(Activity a) {
+    private List<SearchResult> contentResults(Context a) {
         if (!Config.isContentSearchEnabled(a)) return new ArrayList<>();
         if (!FileIndex.canWalk(a)) {
             return singleRow(new SearchResult(SearchResult.Kind.CONTENT, "Search inside files",
-                    "Tap to allow access to your files", 0, () -> DeviceSearch.requestAllFilesAccess(a))
+                    "Tap to allow access to your files", 0,
+                    () -> DeviceSearch.inActivity(a, DeviceSearch::requestAllFilesAccess))
                     .prompt());
         }
         List<SearchResult> results = key.equals(deviceKey) ? new ArrayList<>(deviceContent) : new ArrayList<>();
@@ -281,18 +301,18 @@ final class SearchEngine {
         return results;
     }
 
-    private List<SearchResult> contactResults(Activity a) {
+    private List<SearchResult> contactResults(Context a) {
         if (!Config.isContactSearchEnabled(a)) return new ArrayList<>();
         if (!DeviceSearch.canSearchContacts(a)) {
             return singleRow(new SearchResult(SearchResult.Kind.CONTACT, "Search your contacts",
-                    "Tap to allow access", 0, () -> a.requestPermissions(
+                    "Tap to allow access", 0, () -> DeviceSearch.inActivity(a, act -> act.requestPermissions(
                     new String[]{android.Manifest.permission.READ_CONTACTS},
-                    DeviceSearch.REQUEST_CONTACTS)).prompt());
+                    DeviceSearch.REQUEST_CONTACTS))).prompt());
         }
         return key.equals(deviceKey) ? deviceContacts : new ArrayList<>();
     }
 
-    private List<SearchResult> vaultResults(Activity a) {
+    private List<SearchResult> vaultResults(Context a) {
         List<SearchResult> results = new ArrayList<>();
         if (key.isEmpty() || Config.isVaultHiddenFromHome(a)
                 || !VaultSession.get().isUnlocked()
@@ -309,15 +329,15 @@ final class SearchEngine {
                 Intent intent = new Intent(a, VaultActivity.class);
                 intent.putExtra("startDocId", isDir ? docId
                         : docId.substring(0, docId.lastIndexOf('/')));
-                a.startActivity(intent);
+                DeviceSearch.inActivity(a, act -> act.startActivity(intent));
             }));
         }
         return results;
     }
 
-    private List<SearchResult> webResults(Activity a) {
+    private List<SearchResult> webResults(Context a) {
         if (!Config.isWebSearchEnabled(a)) return new ArrayList<>();
-        return WebSearch.results(a, query);
+        return a instanceof Activity ? WebSearch.results((Activity) a, query) : new ArrayList<>();
     }
 
     private static List<SearchResult> singleRow(SearchResult result) {

@@ -1,6 +1,7 @@
 package com.plainphone.app;
 
 import android.app.Activity;
+import android.content.Context;
 import android.content.Intent;
 import android.provider.Settings;
 
@@ -46,6 +47,9 @@ class SearchTargets {
     }
 
     private static final PlainTarget[] PLAIN = {
+            new PlainTarget("Automation", "Record and repeat steps in other apps",
+                    AutomationActivity.class, false, "automate", "macro", "flow", "record", "script",
+                    "repeat"),
             new PlainTarget("Stats", "Screen time for today", StatsActivity.class, false,
                     "usage", "screen time", "statistics", "minutes"),
             new PlainTarget("Time blocks", "Scheduled app restrictions", TimeBlocksActivity.class, false,
@@ -126,7 +130,7 @@ class SearchTargets {
                     "system settings", "android settings"),
     };
 
-    static List<SearchResult> plain(Activity host, TextMatch.Query query) {
+    static List<SearchResult> plain(Context host, TextMatch.Query query) {
         List<SearchResult> results = new ArrayList<>();
 
         int screenOff = ScreenLock.available(host) ? TextMatch.score("Screen off",
@@ -141,11 +145,12 @@ class SearchTargets {
         if (lockAll != TextMatch.NO_MATCH) {
             results.add(new SearchResult(SearchResult.Kind.PLAIN, "Lock all",
                     "Lock Notes, To-do, apps and search", lockAll, () ->
-                    PluginLock.requestLockAll(host, () -> Lock.lockAllSections(host), () ->
-                            android.widget.Toast.makeText(host,
-                                    Config.isPinSet(host) ? "Locked"
-                                            : "Locked - set an App-lock PIN to take effect",
-                                    android.widget.Toast.LENGTH_SHORT).show())).guarded());
+                    DeviceSearch.inActivity(host, act ->
+                            PluginLock.requestLockAll(act, () -> Lock.lockAllSections(act), () ->
+                                    android.widget.Toast.makeText(act,
+                                            Config.isPinSet(act) ? "Locked"
+                                                    : "Locked - set an App-lock PIN to take effect",
+                                            android.widget.Toast.LENGTH_SHORT).show()))).guarded());
         }
 
         for (PlainTarget target : PLAIN) {
@@ -154,12 +159,12 @@ class SearchTargets {
             int score = TextMatch.score(target.title, target.keywords, query);
             if (score == TextMatch.NO_MATCH) continue;
             results.add(new SearchResult(SearchResult.Kind.PLAIN, target.title, target.subtitle,
-                    score, () -> host.startActivity(openIntent(host, target))));
+                    score, () -> DeviceSearch.inActivity(host, act -> act.startActivity(openIntent(act, target)))));
         }
         return results;
     }
 
-    private static Intent openIntent(Activity host, PlainTarget target) {
+    private static Intent openIntent(Context host, PlainTarget target) {
         if (!target.gated) return new Intent(host, target.destination);
 
         Intent gate = new Intent(host, SettingsGateActivity.class);
@@ -169,18 +174,30 @@ class SearchTargets {
         return gate;
     }
 
-    static List<SearchResult> system(Activity host, TextMatch.Query query) {
+    /** Which phone settings pages this phone has, asked once: each answer is a call to the package manager. */
+    private static Boolean[] present;
+
+    private static synchronized boolean has(Context host, int at) {
+        if (present == null) present = new Boolean[SYSTEM.length];
+        if (present[at] == null) {
+            present[at] = new Intent(SYSTEM[at].action).resolveActivity(host.getPackageManager()) != null;
+        }
+        return present[at];
+    }
+
+    static List<SearchResult> system(Context host, TextMatch.Query query) {
         List<SearchResult> results = new ArrayList<>();
-        for (SystemTarget target : SYSTEM) {
+        for (int at = 0; at < SYSTEM.length; at++) {
+            SystemTarget target = SYSTEM[at];
             int score = TextMatch.score(target.title, target.keywords, query);
             if (score == TextMatch.NO_MATCH) continue;
 
             Intent intent = new Intent(target.action);
 
-            if (intent.resolveActivity(host.getPackageManager()) == null) continue;
+            if (!has(host, at)) continue;
 
             results.add(new SearchResult(SearchResult.Kind.SYSTEM, target.title, target.subtitle,
-                    score, () -> host.startActivity(intent)));
+                    score, () -> DeviceSearch.inActivity(host, act -> act.startActivity(intent))));
         }
         return results;
     }

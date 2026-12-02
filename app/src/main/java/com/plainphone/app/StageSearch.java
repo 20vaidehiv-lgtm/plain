@@ -2,6 +2,7 @@ package com.plainphone.app;
 
 import android.annotation.SuppressLint;
 import android.app.Activity;
+import android.content.Context;
 import android.content.pm.ResolveInfo;
 import android.text.Editable;
 import android.text.SpannableString;
@@ -84,6 +85,30 @@ final class StageSearch extends FrameLayout implements SearchEngine.Host {
         }
     }
 
+    /** What is still to be drawn: a section name or a Row. The first rows are drawn at once, the rest a few per frame. */
+    private final List<Object> pending = new ArrayList<>();
+    private static final int FIRST_ITEMS = 9, MORE_ITEMS = 8;
+    private final Runnable drainer = () -> drain(MORE_ITEMS);
+    private boolean renderQueued;
+    private long renderedAt;
+    private final Runnable renderLater = () -> {
+        renderQueued = false;
+        if (!this.closed) render();
+    };
+    private Filter chipsFor;
+    /** Places are searched off the main thread: there are many thousands of them. */
+    private final java.util.concurrent.ExecutorService placePool = java.util.concurrent.Executors.newSingleThreadExecutor(r -> {
+        Thread t = new Thread(() -> {
+            android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND);
+            r.run();
+        }, "stage-places");
+        t.setDaemon(true);
+        return t;
+    });
+    private String placesKey = "";
+    private List<Row> placesRows = new ArrayList<>();
+    private int placesToken;
+
     private final Activity activity;
     private final AppRepository apps;
     private final Host host;
@@ -137,7 +162,9 @@ final class StageSearch extends FrameLayout implements SearchEngine.Host {
             @Override public void onTextChanged(CharSequence s, int a, int b, int c) {}
             @Override public void afterTextChanged(Editable s) {
                 engine.setQuery(s.toString());
-                render();
+                // Keys that arrive faster than a result set can be drawn (holding backspace) share one drawing.
+                if (android.os.SystemClock.uptimeMillis() - renderedAt >= 60) render();
+                else queueRender();
                 scroll.scrollTo(0, 0);
                 if (!Lock.SEARCH.gateActive(activity)) engine.scheduleDeviceSearch();
             }
@@ -170,6 +197,15 @@ final class StageSearch extends FrameLayout implements SearchEngine.Host {
     void close() {
         closed = true;
         engine.close();
+        placePool.shutdownNow();
+        removeCallbacks(renderLater);
+        results.removeCallbacks(drainer);
+    }
+
+    private void queueRender() {
+        if (closed || renderQueued) return;
+        renderQueued = true;
+        postOnAnimation(renderLater);
     }
 
     /** A permission prompt was answered: ask the device sources again. */
@@ -181,34 +217,56 @@ final class StageSearch extends FrameLayout implements SearchEngine.Host {
 
     // --- SearchEngine.Host ----------------------------------------------------
 
-    @Override public Activity activity() { return activity; }
+    @Override public Context context() { return activity; }
 
     @Override public List<SearchResult> appResults(TextMatch.Query query) {
         return apps.results(query, host::launchApp);
     }
 
-    @Override public void refresh() { if (!closed) render(); }
+    @Override public void refresh() { queueRender(); }
 
-    @Override public void onDeviceResults() { if (!closed) render(); }
+    @Override public void onDeviceResults() { queueRender(); }
 
     // --- drawing --------------------------------------------------------------
 
     void render() {
+        renderedAt = android.os.SystemClock.uptimeMillis();
+        results.removeCallbacks(drainer);
+        pending.clear();
         renderChips();
         results.removeAllViews();
         first = null;
         if (Lock.SEARCH.gateActive(activity)) {
-            add(new Row(new SearchResult(SearchResult.Kind.PLAIN, "Search is locked", "Tap to unlock", 0,
+            pending.add(new Row(new SearchResult(SearchResult.Kind.PLAIN, "Search is locked", "Tap to unlock", 0,
                     () -> activity.startActivity(Lock.SEARCH.pinGate(activity))),
                     StageIcon.LOCK, 0xFF6D5EF5, 0xFF3B2DB8));
+            drain(FIRST_ITEMS);
             return;
         }
         if (Lock.SEARCH.isLocked(activity)) Lock.SEARCH.keepUnlocked(activity);
         if (engine.key().isEmpty()) renderSuggestions();
         else renderMatches();
+        drain(FIRST_ITEMS);
+    }
+
+    /** Draws up to {@code n} of what is waiting, and the rest on the next frames. */
+    private void drain(int n) {
+        for (int k = 0; k < n && !pending.isEmpty(); k++) {
+            Object item = pending.remove(0);
+            if (item instanceof String) {
+                TextView h = StageViews.line(activity, (String) item, 12, 0x8CFFFFFF, 700);
+                h.setPadding(dp(9), dp(11), dp(9), dp(5));
+                results.addView(h);
+            } else {
+                add((Row) item);
+            }
+        }
+        if (!pending.isEmpty()) results.postOnAnimation(drainer);
     }
 
     private void renderChips() {
+        if (chipsFor == filter && chips.getChildCount() > 0) return;
+        chipsFor = filter;
         chips.removeAllViews();
         for (Filter f : Filter.values()) {
             boolean on = f == filter;
@@ -252,7 +310,7 @@ final class StageSearch extends FrameLayout implements SearchEngine.Host {
             }
             section("Recent apps", recent);
         }
-        if (results.getChildCount() == 0) note("Type to search");
+        if (pending.isEmpty()) note("Type to search");
     }
 
     private void renderMatches() {
@@ -271,7 +329,7 @@ final class StageSearch extends FrameLayout implements SearchEngine.Host {
         addDevMatches();
         addPlaces();
         section("Search more", prompts);
-        if (results.getChildCount() == 0) note("Nothing found");
+        if (pending.isEmpty()) note("Nothing found");
     }
 
     private void addDevMatches() {
@@ -300,21 +358,39 @@ final class StageSearch extends FrameLayout implements SearchEngine.Host {
     private void addPlaces() {
         if (filter != Filter.ALL && filter != Filter.PLACES) return;
         TextMatch.Query query = engine.query();
-        if (query.empty || engine.key().length() < 2) return;
+        // Two letters match thousands of place names and say nothing: wait for a third.
+        if (query.empty || engine.key().length() < 3) return;
         if (!PlaceIndex.isLoaded()) {
             List<MapArea> areas = MapAreas.all(activity);
             if (!areas.isEmpty()) PlaceIndex.ensureLoaded(activity, areas, () -> {
-                if (!closed) render();
+                if (!this.closed) render();
             });
             return;
         }
-        List<Row> rows = new ArrayList<>();
-        for (Place place : PlaceIndex.search(query, filter == Filter.PLACES ? 25 : 4)) {
-            rows.add(new Row(new SearchResult(SearchResult.Kind.WORKSPACE, place.name,
-                    place.kind.isEmpty() ? "Place on the map" : place.kind.replace('_', ' '), 0,
-                    () -> host.showPlace(place)), StageKind.MAP.icon, StageKind.MAP.top, StageKind.MAP.bottom));
+        String key = engine.key() + "|" + filter;
+        if (key.equals(placesKey)) {
+            section("Places", placesRows);
+            return;
         }
-        section("Places", rows);
+        int token = ++placesToken;
+        int limit = filter == Filter.PLACES ? 25 : 4;
+        if (closed) return;
+        placePool.execute(() -> {
+            if (token != placesToken) return;       // the words changed again while this waited
+            List<Place> found = PlaceIndex.search(query, limit);
+            post(() -> {
+                if (closed || token != placesToken) return;
+                List<Row> rows = new ArrayList<>();
+                for (Place place : found) {
+                    rows.add(new Row(new SearchResult(SearchResult.Kind.WORKSPACE, place.name,
+                            place.kind.isEmpty() ? "Place on the map" : place.kind.replace('_', ' '), 0,
+                            () -> host.showPlace(place)), StageKind.MAP.icon, StageKind.MAP.top, StageKind.MAP.bottom));
+                }
+                placesRows = rows;
+                placesKey = key;
+                if (!rows.isEmpty()) render();      // something to add; nothing to redraw otherwise
+            });
+        });
     }
 
     private Row computerRow(DevHost h, StageKind kind) {
@@ -355,10 +431,8 @@ final class StageSearch extends FrameLayout implements SearchEngine.Host {
 
     private void section(String heading, List<Row> rows) {
         if (rows.isEmpty()) return;
-        TextView h = StageViews.line(activity, heading, 12, 0x8CFFFFFF, 700);
-        h.setPadding(dp(9), dp(11), dp(9), dp(5));
-        results.addView(h);
-        for (Row row : rows) add(row);
+        pending.add(heading);
+        pending.addAll(rows);
     }
 
     private void add(Row row) {

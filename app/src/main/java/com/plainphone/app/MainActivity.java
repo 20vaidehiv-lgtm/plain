@@ -370,6 +370,7 @@ public class MainActivity extends Activity implements SelectionHost, SearchEngin
     // --- SectionHost (shared with workspace PluginPanels) -------------
 
     @Override public Activity activity() { return this; }
+    @Override public Context context() { return this; }
 
     @Override public void refresh() { filter(search.getText().toString()); }
 
@@ -3136,6 +3137,8 @@ public class MainActivity extends Activity implements SelectionHost, SearchEngin
 
         rows.add(new SearchResult(SearchResult.Kind.DEV, "Dev settings", null, -1,
                 () -> startActivity(new Intent(this, DevSettingsActivity.class))));
+        rows.add(new SearchResult(SearchResult.Kind.DEV, "Automation", "Record and repeat steps in other apps", -1,
+                () -> startActivity(new Intent(this, AutomationActivity.class))));
         rows.add(new SearchResult(SearchResult.Kind.DEV, "Sandbox", "Write and run C on this phone", -1,
                 () -> startActivity(new Intent(this, SandboxActivity.class))));
 

@@ -41,6 +41,7 @@ final class StageIcon extends Drawable {
     static final String ALERT = "P:M12 4L2.5 20h19zM12 10v4.5M12 17.5h.01";
     static final String CROSS_CIRCLE = "C:12,12,9|P:M9 9l6 6M15 9l-6 6";
     static final String MINUS_CIRCLE = "C:12,12,9|P:M8 12h8";
+    static final String PLAY = "P:M7 5l12 7-12 7z";
     static final String CLOUD = "P:M7 18a4 4 0 01-.5-7.97A6 6 0 0118 9.5a4.25 4.25 0 01-.5 8.5z";
     static final String SERVER = "R:3,4,18,7,2|R:3,13,18,7,2|P:M7 7.5h.01M7 16.5h.01";
     static final String CHECK = "P:M5 12l5 5L20 7";

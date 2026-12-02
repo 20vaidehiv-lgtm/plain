@@ -1,6 +1,6 @@
 package com.plainphone.app;
 
-import android.app.Activity;
+import android.content.Context;
 import android.content.Intent;
 import android.net.Uri;
 
@@ -21,9 +21,10 @@ class QuickActions {
             "^(https?://\\S+|[\\w-]+(\\.[\\w-]+)*\\.[a-z]{2,}(/\\S*)?)$", Pattern.CASE_INSENSITIVE);
 
     /** Capture rows ("todo buy milk"), then a calculation or a link / number / address action for the typed text. */
-    static List<SearchResult> results(Activity host, ParsedQuery parsed) {
+    static List<SearchResult> results(Context host, ParsedQuery parsed) {
         List<SearchResult> out = new ArrayList<>();
         if (parsed.command != null && !parsed.commandText.isEmpty()) out.addAll(capture(host, parsed));
+        out.addAll(AutoCommands.results(host, parsed.raw));
         if (parsed.core.empty) return out;
         List<SearchResult> typed = typedActions(host, parsed.core);
         out.addAll(typed);
@@ -39,7 +40,7 @@ class QuickActions {
     }
 
     /** "Add to-do: …" / "Add note: …" for a query that starts with todo / note. Never fired by the Go key. */
-    private static List<SearchResult> capture(Activity host, ParsedQuery parsed) {
+    private static List<SearchResult> capture(Context host, ParsedQuery parsed) {
         List<SearchResult> out = new ArrayList<>();
         String text = parsed.commandText;
         if (parsed.command.equals("todo") && !Lock.TODOS.gateActive(host)) {
@@ -60,7 +61,7 @@ class QuickActions {
         return out;
     }
 
-    private static List<SearchResult> typedActions(Activity host, TextMatch.Query query) {
+    private static List<SearchResult> typedActions(Context host, TextMatch.Query query) {
         List<SearchResult> out = new ArrayList<>();
         if (query.empty) return out;
         String typed = query.raw.trim();
@@ -88,16 +89,17 @@ class QuickActions {
         return out;
     }
 
-    private static SearchResult action(Activity host, String title, String subtitle,
+    private static SearchResult action(Context host, String title, String subtitle,
                                        int score, Intent intent) {
-        return new SearchResult(SearchResult.Kind.ACTION, title, subtitle, score, () -> {
-            try {
-                GatedLaunch.start(host, intent);
-            } catch (Exception e) {
-                android.widget.Toast.makeText(host, "No app can handle that",
-                        android.widget.Toast.LENGTH_SHORT).show();
-            }
-        }).guarded();
+        return new SearchResult(SearchResult.Kind.ACTION, title, subtitle, score, () ->
+                DeviceSearch.inActivity(host, act -> {
+                    try {
+                        GatedLaunch.start(act, intent);
+                    } catch (Exception e) {
+                        android.widget.Toast.makeText(act, "No app can handle that",
+                                android.widget.Toast.LENGTH_SHORT).show();
+                    }
+                })).guarded();
     }
 
     /** Digits (optional leading +), 5–15 long, once spacing / dashes / parens are stripped. */

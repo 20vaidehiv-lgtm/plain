@@ -48,7 +48,7 @@ class DeviceSearch {
     static final int REQUEST_CONTACTS = 2002;
 
     /** Result actions need an Activity to launch from; the keyboard builds results without one and never runs them. */
-    private static void inActivity(Context host, java.util.function.Consumer<Activity> run) {
+    static void inActivity(Context host, java.util.function.Consumer<Activity> run) {
         if (host instanceof Activity) run.accept((Activity) host);
     }
 

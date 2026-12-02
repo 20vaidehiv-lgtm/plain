@@ -36,6 +36,8 @@ final class AppRepository {
 
     /** Every launchable app except Plain itself and the hidden ones, by name. Safe off the main thread. */
     List<ResolveInfo> load() {
+        labels.clear();
+        folded.clear();
         Intent intent = new Intent(Intent.ACTION_MAIN, null);
         intent.addCategory(Intent.CATEGORY_LAUNCHER);
         List<ResolveInfo> resolved = pm.queryIntentActivities(intent, 0);
@@ -69,8 +71,28 @@ final class AppRepository {
         return apps;
     }
 
+    /** App names, read once each: loading a label goes through the package manager, and every key asked for all. */
+    private final java.util.Map<String, String> labels = new java.util.concurrent.ConcurrentHashMap<>();
+    private final java.util.Map<String, String> folded = new java.util.concurrent.ConcurrentHashMap<>();
+
     CharSequence label(ResolveInfo info) {
-        return info.activityInfo.applicationInfo.loadLabel(pm);
+        String pkg = info.activityInfo.packageName;
+        String name = labels.get(pkg);
+        if (name == null) {
+            name = info.activityInfo.applicationInfo.loadLabel(pm).toString();
+            labels.put(pkg, name);
+        }
+        return name;
+    }
+
+    private String foldedLabel(ResolveInfo info) {
+        String pkg = info.activityInfo.packageName;
+        String f = folded.get(pkg);
+        if (f == null) {
+            f = TextMatch.fold(label(info).toString());
+            folded.put(pkg, f);
+        }
+        return f;
     }
 
     /** One row per app matching the query; with no query, pinned apps come first. Empty while the app list is locked. */
@@ -82,7 +104,7 @@ final class AppRepository {
 
         for (ResolveInfo info : apps) {
             String label = label(info).toString();
-            int score = TextMatch.score(label, query);
+            int score = TextMatch.score(foldedLabel(info), 0L, query);
             if (score == TextMatch.NO_MATCH) continue;
 
             int pinnedAt = pinnedOrder.indexOf(info.activityInfo.packageName);
