@@ -9,4 +9,5 @@
     <string name="spell_es">Español</string>
     <string name="spell_ru">Русский</string>
     <string name="spell_vi">Tiếng Việt</string>
+    <string name="automation_service_description">Records what you do in other apps and repeats it when you ask. It can read the screen and press things only while you record or run a flow. It skips password fields, banking apps and system settings.</string>
 </resources>

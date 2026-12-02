@@ -318,7 +318,8 @@ final class GateEngine {
     private boolean isLocked(String packageName) {
         return Config.isLocksEnabled(ctx)
                 && Config.isApplockEnabled(ctx)
-                && Config.getLockedPackages(ctx).contains(packageName);
+                && Config.getLockedPackages(ctx).contains(packageName)
+                && !AutoPass.covers(packageName, SystemClock.elapsedRealtime());
     }
 
     /**

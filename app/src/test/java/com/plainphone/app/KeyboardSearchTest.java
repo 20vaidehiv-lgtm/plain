@@ -66,4 +66,32 @@ public class KeyboardSearchTest {
         assertTrue(InputKinds.noLearning(EditorInfo.IME_FLAG_NO_PERSONALIZED_LEARNING));
         assertFalse(InputKinds.noLearning(0));
     }
+
+    @Test
+    public void aCalculatorRowTypesItsAnswer() {
+        SearchResult calc = new SearchResult(SearchResult.Kind.ACTION, "= 42", "6 * 7", 0, () -> {})
+                .styled(SearchResult.Style.CALC);
+        assertEquals("42", KeyboardSearch.insertFor(calc));
+        SearchResult withUnit = new SearchResult(SearchResult.Kind.ACTION, "= 5 km", "5 km", 0, () -> {})
+                .styled(SearchResult.Style.CALC);
+        assertEquals("5", KeyboardSearch.insertFor(withUnit));
+    }
+
+    @Test
+    public void otherHomeRowsOpenInsteadOfTyping() {
+        assertEquals(null, KeyboardSearch.insertFor(new SearchResult(SearchResult.Kind.APP, "Chat", null, 0, () -> {})));
+        assertEquals(null, KeyboardSearch.insertFor(new SearchResult(SearchResult.Kind.ACTION, "Call 5551234", "Phone", 0, () -> {})));
+    }
+
+    @Test
+    public void aHomeRowKeepsWhereItCameFromAndWhatFoundIt() {
+        SearchResult app = new SearchResult(SearchResult.Kind.APP, "Chat", null, 0, () -> {});
+        KbHit hit = KbHit.result(app, "APPS", "ch", null);
+        assertEquals(KbHit.Kind.RESULT, hit.kind);
+        assertEquals(SearchResult.Kind.APP, hit.from);
+        assertEquals("ch", hit.query);
+        assertEquals("Chat", hit.title);
+        assertEquals("APPS", hit.section);
+        assertEquals(null, hit.insert);
+    }
 }

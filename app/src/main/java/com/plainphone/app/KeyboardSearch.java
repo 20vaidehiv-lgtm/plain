@@ -24,14 +24,15 @@ final class KeyboardSearch {
     enum Scope { ALL, DEVICE, NOTES, WEB }
 
     interface Callback {
-        void done(List<KbHit> hits, boolean indexing);
+        /** {@code partial}: only the quick part of the answer; more follows unless a newer search came. */
+        void done(List<KbHit> hits, boolean indexing, boolean partial);
     }
 
     static final String DUCKDUCKGO = "https://duckduckgo.com/?q=";
     static final int MAX_RECENT = 8;
 
     private static final String TAG = "PlainKbSearch";
-    private static final long DEBOUNCE_MS = 150;
+    private static final long DEBOUNCE_MS = 100;
     private static final int CONTENT = 10, NOTES = 8, TODOS = 8, SHOWN_RECENT = 3;
     private static final String RECENT_KEY = "kb_web_recent";
 
@@ -46,7 +47,7 @@ final class KeyboardSearch {
         main.removeCallbacksAndMessages(null);
         String q = query.trim();
         if (q.isEmpty() && scope != Scope.WEB) {
-            cb.done(new ArrayList<>(), false);
+            cb.done(new ArrayList<>(), false, false);
             return;
         }
         main.postDelayed(() -> pool.execute(() -> {
@@ -54,14 +55,28 @@ final class KeyboardSearch {
             boolean[] indexing = {false};
             List<KbHit> hits;
             try {
-                hits = run(app, scope, q, indexing);
+                if (scope == Scope.ALL) {
+                    // Apps, commands, notes answer in about 40 ms; files, text in files and contacts take 60 to
+                    // 400. Show the first as soon as they are known rather than after the last.
+                    List<KbHit> quick = quick(app, q);
+                    if (!quick.isEmpty()) {
+                        List<KbHit> early = quick;
+                        main.post(() -> {
+                            if (mine == token) cb.done(early, false, true);
+                        });
+                    }
+                    hits = new ArrayList<>(quick);
+                    if (Config.isKbSearchDevice(app)) hits.addAll(device(app, q, indexing));
+                } else {
+                    hits = run(app, scope, q, indexing);
+                }
             } catch (RuntimeException e) {
                 hits = new ArrayList<>();
             }
             List<KbHit> out = hits;
             android.util.Log.d(TAG, scope + " -> " + out.size() + " in " + (System.currentTimeMillis() - t0) + " ms");
             main.post(() -> {
-                if (mine == token) cb.done(out, indexing[0]);
+                if (mine == token) cb.done(out, indexing[0], false);
             });
         }), scope == Scope.WEB ? 0 : DEBOUNCE_MS);
     }
@@ -82,11 +97,74 @@ final class KeyboardSearch {
 
     /** Everything the keyboard can search without leaving the field: notes and to-dos first (few, and the
      *  most likely to be wanted), then files, text inside documents and contacts. Web has its own scope. */
+    /** The part of "All" that answers quickly: Plain's plugins, the home search's rows and notes. */
+    private static List<KbHit> quick(Context ctx, String q) {
+        List<KbHit> out = new ArrayList<>(plugins(ctx, q));
+        out.addAll(openers(ctx, q, out));
+        if (Config.isKbSearchNotes(ctx)) out.addAll(notes(ctx, q));
+        return out;
+    }
+
     private static List<KbHit> all(Context ctx, String q, boolean[] indexing) {
         List<KbHit> out = new ArrayList<>(plugins(ctx, q));
+        out.addAll(openers(ctx, q, out));
         if (Config.isKbSearchNotes(ctx)) out.addAll(notes(ctx, q));
         if (Config.isKbSearchDevice(ctx)) out.addAll(device(ctx, q, indexing));
         return out;
+    }
+
+    // --------------------------------------------------------------- home search
+
+    private static final int PER_GROUP = 4;
+    private static AppRepository appRepo;
+    private static long appsLoadedAt;
+
+    /** The installed apps, read again at most every two minutes: reading them is a slow call. */
+    private static synchronized AppRepository apps(Context ctx) {
+        long now = System.currentTimeMillis();
+        if (appRepo == null || now - appsLoadedAt > 120_000) {
+            AppRepository fresh = new AppRepository(ctx);
+            fresh.set(fresh.load());
+            appRepo = fresh;
+            appsLoadedAt = now;
+        }
+        return appRepo;
+    }
+
+    /**
+     * What the home search finds that opens something: apps, commands, the calculator and call / mail /
+     * link actions, Plain's and the phone's settings, recordings. Built by the same code, so a new source
+     * there reaches the keyboard too. {@code shown} holds rows already listed, which are not repeated.
+     * The vault is left out on purpose: its names should not appear on top of another app.
+     */
+    private static List<KbHit> openers(Context ctx, String raw, List<KbHit> shown) {
+        List<KbHit> out = new ArrayList<>();
+        SearchEngine engine = new SearchEngine(new SearchEngine.Host() {
+            @Override public Context context() { return ctx; }
+            @Override public List<SearchResult> appResults(TextMatch.Query query) { return apps(ctx).results(query, info -> {}); }
+            @Override public void refresh() {}
+            @Override public void onDeviceResults() {}
+        }, SearchEngine.OPENERS);
+        engine.setQuery(raw);
+        java.util.Set<String> titles = new java.util.HashSet<>();
+        for (KbHit h : shown) titles.add(TextMatch.fold(h.title));
+        for (java.util.Map.Entry<SearchResult.Kind, List<SearchResult>> group : engine.search().entrySet()) {
+            int n = 0;
+            for (SearchResult r : group.getValue()) {
+                if (n >= PER_GROUP) break;
+                if (!titles.add(TextMatch.fold(r.title))) continue;     // the plugin row already says it
+                out.add(KbHit.result(r, group.getKey().header.toUpperCase(Locale.ROOT), raw, insertFor(r)));
+                n++;
+            }
+        }
+        return out;
+    }
+
+    /** What a tap on a home-search row types into the field, or null when it opens instead. */
+    static String insertFor(SearchResult r) {
+        if (r.style != SearchResult.Style.CALC || r.title == null || !r.title.startsWith("= ")) return null;
+        String value = r.title.substring(2).replaceAll(" .*$", "").trim();
+        return value.isEmpty() ? null : value;
     }
 
     // ----------------------------------------------------------------- plugins

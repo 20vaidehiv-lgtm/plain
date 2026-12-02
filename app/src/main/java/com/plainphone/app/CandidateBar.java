@@ -25,6 +25,11 @@ final class CandidateBar extends HorizontalScrollView {
 
     private final LinearLayout row;
     private final IntConsumer pick;
+    /** What is on show now, so that an unchanged strip is not touched. */
+    private List<String> shownWords, shownTags;
+    private String shownText = "";
+    private final java.util.List<TextView> chips = new java.util.ArrayList<>();
+    private final java.util.Map<TextView, Boolean> lead = new java.util.HashMap<>();
 
     CandidateBar(Context ctx, IntConsumer pick) {
         super(ctx);
@@ -42,13 +47,25 @@ final class CandidateBar extends HorizontalScrollView {
      */
     void set(List<String> words, List<String> tags, String note, String hint) {
         Context ctx = getContext();
-        row.removeAllViews();
-        scrollTo(0, 0);
         if (words.isEmpty()) {
             String t = note.isEmpty() ? hint : note;
+            if (shownWords != null && shownWords.isEmpty() && t.equals(shownText)) return;
+            shownWords = words;
+            shownTags = tags;
+            shownText = t;
+            row.removeAllViews();
+            scrollTo(0, 0);
             if (!t.isEmpty()) row.addView(label(ctx, t, PanelKit.DIM, 11.5f, 8));
             return;
         }
+        if (words.equals(shownWords) && tags.equals(shownTags)) return;
+        shownWords = words;
+        shownTags = tags;
+        shownText = "";
+        scrollTo(0, 0);
+        // Views are kept between keys: making them is what cost a key press several milliseconds.
+        boolean fromWords = row.getChildCount() > 0 && chips.contains(row.getChildAt(0));
+        if (!fromWords) row.removeAllViews();
         for (int i = 0; i < words.size(); i++) {
             final int idx = i;
             String tag = i < tags.size() ? tags.get(i) : "";
@@ -60,15 +77,30 @@ final class CandidateBar extends HorizontalScrollView {
                 sp.setSpan(new SuperscriptSpan(), from, sp.length(), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE);
                 text = sp;
             }
-            TextView t = label(ctx, text, i == 0 ? Color.WHITE : PanelKit.FG, 17f, 11);
-            if (i == 0) t.setBackground(UiKit.pressable(ctx, PanelKit.KEY, PanelKit.DOWN, PanelKit.KEY, 0f, 8));
-            else t.setBackground(UiKit.pressable(ctx, 0x00000000, PanelKit.DOWN, 0x00000000, 0f, 8));
-            t.setOnClickListener(v -> pick.accept(idx));
-            LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
-                    ViewGroup.LayoutParams.WRAP_CONTENT, PanelKit.dp(ctx, 30));
-            lp.rightMargin = PanelKit.dp(ctx, 2);
-            row.addView(t, lp);
+            TextView t;
+            if (i < chips.size()) {
+                t = chips.get(i);
+            } else {
+                t = label(ctx, "", PanelKit.FG, 17f, 11);
+                t.setOnClickListener(v -> pick.accept(chips.indexOf(v)));
+                chips.add(t);
+            }
+            t.setText(text);
+            boolean first = i == 0;
+            if (lead.get(t) == null || lead.get(t) != first) {
+                t.setTextColor(first ? Color.WHITE : PanelKit.FG);
+                if (first) t.setBackground(UiKit.pressable(ctx, PanelKit.KEY, PanelKit.DOWN, PanelKit.KEY, 0f, 8));
+                else t.setBackground(UiKit.pressable(ctx, 0x00000000, PanelKit.DOWN, 0x00000000, 0f, 8));
+                lead.put(t, first);
+            }
+            if (t.getParent() == null) {
+                LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(
+                        ViewGroup.LayoutParams.WRAP_CONTENT, PanelKit.dp(ctx, 30));
+                lp.rightMargin = PanelKit.dp(ctx, 2);
+                row.addView(t, i, lp);
+            }
         }
+        while (row.getChildCount() > words.size()) row.removeViewAt(row.getChildCount() - 1);
     }
 
     private static TextView label(Context ctx, CharSequence text, int color, float size, int padDp) {

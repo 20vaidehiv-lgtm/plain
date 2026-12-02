@@ -48,6 +48,8 @@ final class SearchPanel extends LinearLayout {
     private String query = "";
     private List<KbHit> hits = new ArrayList<>();
     private boolean indexing, secure, noLearning;
+    /** Typing in the compose bar shows the strip above the keys; otherwise the panel's list is what shows. */
+    private boolean typing, listFresh, stripFresh;
     private final Runnable rerun = this::run;
 
     SearchPanel(Context ctx, KeyboardRoot.Host host, ComposeSession.Starter composer, Runnable endCompose) {
@@ -133,6 +135,8 @@ final class SearchPanel extends LinearLayout {
                 ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT));
         stripScroll.setLayoutParams(new android.widget.FrameLayout.LayoutParams(
                 ViewGroup.LayoutParams.MATCH_PARENT, Math.round(PanelKit.dp(ctx, ROW_DP) * LIVE_ROWS)));
+        growOnScroll(scroll, list, false);
+        growOnScroll(stripScroll, strip, true);
     }
 
     /** The kind of field the keyboard is in; search does nothing in a password field. */
@@ -146,6 +150,7 @@ final class SearchPanel extends LinearLayout {
         Context ctx = getContext();
         query = "";
         hits = new ArrayList<>();
+        typing = false;
         scope = lastScope(ctx);
         hidePin();
         boolean blocked = secure;
@@ -236,12 +241,16 @@ final class SearchPanel extends LinearLayout {
     private final ComposeSession session = new ComposeSession() {
         @Override
         public String hint() {
-            return "Search files, notes, web";
+            return "Search apps, files, notes, web";
         }
 
         @Override
         public void onChange(String text) {
-            if (text.equals(query) && !hits.isEmpty()) return;
+            typing = true;
+            if (text.equals(query) && !hits.isEmpty()) {
+                if (!stripFresh) render();     // typing has just begun: the strip has not been drawn yet
+                return;
+            }
             query = text;
             drawQuery();
             run();
@@ -249,6 +258,7 @@ final class SearchPanel extends LinearLayout {
 
         @Override
         public void onDone(String text) {
+            typing = false;
             query = text;
             drawQuery();
             drawChips();
@@ -263,7 +273,7 @@ final class SearchPanel extends LinearLayout {
 
     private void drawQuery() {
         if (query.isEmpty()) {
-            queryBar.setText("Search files, notes, web");
+            queryBar.setText("Search apps, files, notes, web");
             queryBar.setTextColor(PanelKit.DIM);
         } else {
             queryBar.setText(query);
@@ -277,48 +287,122 @@ final class SearchPanel extends LinearLayout {
         removeCallbacks(rerun);
         if (secure) return;
         final String asked = query;
-        engine.search(getContext(), scope, asked, (found, building) -> {
+        engine.search(getContext(), scope, asked, (found, building, partial) -> {
             if (!asked.equals(query)) return;
             hits = found;
             indexing = building;
-            drawChips();
+            if (!typing) drawChips();      // the chips are hidden while typing; Done draws them
             render();
-            if (building) postDelayed(rerun, 1500);
+            if (building && !partial) postDelayed(rerun, 1500);
         });
     }
 
+    /**
+     * Draws the results where they are being looked at: the strip while typing, the list otherwise.
+     * Drawing both for every result set doubled the views made on each key.
+     */
+    /** What the last drawing showed, so that the same answer arriving twice is not drawn twice. */
+    private String drawnKey = "";
+
+    private String keyOf() {
+        StringBuilder k = new StringBuilder(typing ? "s|" : "l|").append(scope).append(query).append('|').append(indexing);
+        for (KbHit h : hits) k.append('|').append(h.kind).append(h.title).append('/').append(h.subtitle);
+        return k.toString();
+    }
+
     private void render() {
+        String key = keyOf();
+        if (key.equals(drawnKey) && (typing ? stripFresh : listFresh)) return;
+        drawnKey = key;
+        listFresh = false;
+        stripFresh = false;
+        if (typing) renderStrip();
+        else renderList();
+    }
+
+    /**
+     * Rows are made a few at a time, the first batch at once and the rest as the list is scrolled toward
+     * them. Making all of 20 to 30 rows took 55 to 150 ms on the thread that draws the keys, right after
+     * the first letters of a search, which match the most.
+     */
+    private static final int FIRST_STRIP = 4, FIRST_LIST = 10, MORE = 6;
+    private List<Object> listItems = new ArrayList<>();   // a section name (String) or a KbHit
+    private List<KbHit> stripItems = new ArrayList<>();
+    private int listShown, stripShown;
+    private TextMatch.Query shownQuery = TextMatch.prepare("");
+
+    private void renderList() {
         Context ctx = getContext();
         list.removeAllViews();
-        strip.removeAllViews();
-        TextMatch.Query q = TextMatch.prepare(query);
+        shownQuery = TextMatch.prepare(query);
+        listItems = new ArrayList<>();
         String lastSection = null;
-        boolean any = false;
         for (KbHit h : hits) {
             if (h.section != null && !h.section.equals(lastSection)) {
-                TextView label = PanelKit.caption(ctx, h.section);
-                label.setPadding(PanelKit.dp(ctx, 4), PanelKit.dp(ctx, 6), 0, PanelKit.dp(ctx, 2));
-                list.addView(label);
+                listItems.add(h.section);
                 lastSection = h.section;
             }
-            list.addView(row(ctx, h, q));
-            any = true;
+            listItems.add(h);
         }
-        if (!any) list.addView(note(ctx, emptyText()));
-        int shown = 0;
-        for (KbHit h : hits) {
-            if (!counted(h)) continue;
-            strip.addView(row(ctx, h, q));
-            shown++;
+        listShown = 0;
+        if (listItems.isEmpty()) list.addView(note(ctx, emptyText()));
+        else addListItems(FIRST_LIST);
+        listFresh = true;
+    }
+
+    private void addListItems(int n) {
+        Context ctx = getContext();
+        for (int k = 0; k < n && listShown < listItems.size(); k++, listShown++) {
+            Object item = listItems.get(listShown);
+            if (item instanceof String) {
+                TextView label = PanelKit.caption(ctx, (String) item);
+                label.setPadding(PanelKit.dp(ctx, 4), PanelKit.dp(ctx, 6), 0, PanelKit.dp(ctx, 2));
+                list.addView(label);
+            } else {
+                int at = 0;
+                for (int i = 0; i < listShown; i++) if (listItems.get(i) instanceof KbHit) at++;
+                list.addView(rowFor(listRowViews, at, (KbHit) item, shownQuery));
+            }
         }
-        if (shown == 0) strip.addView(note(ctx, query.isEmpty() ? emptyText() : indexing ? "Indexing files..." : "Nothing found"));
+    }
+
+    private void renderStrip() {
+        Context ctx = getContext();
+        strip.removeAllViews();
+        shownQuery = TextMatch.prepare(query);
+        stripItems = new ArrayList<>();
+        for (KbHit h : hits) if (counted(h)) stripItems.add(h);
+        stripShown = 0;
+        if (stripItems.isEmpty()) {
+            strip.addView(note(ctx, query.isEmpty() ? emptyText() : indexing ? "Indexing files..." : "Nothing found"));
+        } else {
+            addStripItems(FIRST_STRIP);
+        }
         stripScroll.scrollTo(0, 0);
+        stripFresh = true;
+    }
+
+    private void addStripItems(int n) {
+        Context ctx = getContext();
+        for (int k = 0; k < n && stripShown < stripItems.size(); k++, stripShown++) {
+            strip.addView(rowFor(stripRowViews, stripShown, stripItems.get(stripShown), shownQuery));
+        }
+    }
+
+    /** Makes more rows when the view is scrolled to within two rows of the last one made. */
+    private void growOnScroll(ScrollView view, LinearLayout content, boolean isStrip) {
+        view.setOnScrollChangeListener((v, x, y, oldX, oldY) -> {
+            boolean more = isStrip ? stripShown < stripItems.size() : listShown < listItems.size();
+            if (!more || y + v.getHeight() < content.getHeight() - PanelKit.dp(getContext(), ROW_DP * 2)) return;
+            if (isStrip) addStripItems(MORE);
+            else addListItems(MORE);
+        });
     }
 
     private String emptyText() {
         if (query.isEmpty()) {
             switch (scope) {
-                case ALL: return "Type to search notes, files and contacts";
+                case ALL: return "Type to search apps, commands, notes, files and contacts";
                 case DEVICE: return "Type to search files, text inside documents and contacts";
                 case NOTES: return "Type to search notes and to-dos";
                 default: return "Type to search the web";
@@ -338,6 +422,20 @@ final class SearchPanel extends LinearLayout {
         return t;
     }
 
+    private static int iconFor(KbHit h) {
+        if (h.kind == KbHit.Kind.RESULT && h.from != null) {
+            switch (h.from) {
+                case APP: return KeyIcons.BOX;
+                case ACTION: return KeyIcons.ENTER;
+                case PLAIN: return KeyIcons.SLIDERS;
+                case SYSTEM: return KeyIcons.GEAR;
+                case RECORDING: return KeyIcons.CLOCK;
+                default: return KeyIcons.SEARCH;
+            }
+        }
+        return iconFor(h.kind);
+    }
+
     private static int iconFor(KbHit.Kind kind) {
         switch (kind) {
             case FILE: return KeyIcons.FILE;
@@ -353,50 +451,72 @@ final class SearchPanel extends LinearLayout {
         }
     }
 
-    private View row(Context ctx, KbHit h, TextMatch.Query q) {
-        LinearLayout row = new LinearLayout(ctx);
-        row.setGravity(Gravity.CENTER_VERTICAL);
-        row.setPadding(PanelKit.dp(ctx, 6), PanelKit.dp(ctx, 3), PanelKit.dp(ctx, 2), PanelKit.dp(ctx, 3));
-        row.setMinimumHeight(PanelKit.dp(ctx, ROW_DP));
-        row.setBackground(UiKit.pressable(ctx, 0x00000000, PanelKit.DOWN, 0x00000000, 0f, 9));
-        row.setOnClickListener(v -> tap(h));
+    /** One row of results. Made once and filled in again for each result, since making a row is what cost most. */
+    private final class RowView extends LinearLayout {
+        private KbHit hit;
+        private final PanelKit.IconView icon;
+        private final TextView title, sub;
+        private final View slash, clip, arrow;
 
-        PanelKit.IconView icon = new PanelKit.IconView(ctx, iconFor(h.kind));
-        icon.setIconScale(0.4f);
-        row.addView(icon, new LayoutParams(PanelKit.dp(ctx, 28), PanelKit.dp(ctx, 28)));
+        RowView(Context ctx) {
+            super(ctx);
+            setGravity(Gravity.CENTER_VERTICAL);
+            setPadding(PanelKit.dp(ctx, 6), PanelKit.dp(ctx, 3), PanelKit.dp(ctx, 2), PanelKit.dp(ctx, 3));
+            setMinimumHeight(PanelKit.dp(ctx, ROW_DP));
+            setBackground(UiKit.pressable(ctx, 0x00000000, PanelKit.DOWN, 0x00000000, 0f, 9));
+            setOnClickListener(v -> tap(hit));
 
-        LinearLayout text = new LinearLayout(ctx);
-        text.setOrientation(VERTICAL);
-        text.setPadding(PanelKit.dp(ctx, 6), 0, PanelKit.dp(ctx, 4), 0);
-        TextView title = new TextView(ctx);
-        title.setTextSize(13);
-        title.setTextColor(PanelKit.FG);
-        title.setTypeface(PanelKit.font(ctx));
-        title.setSingleLine(true);
-        title.setEllipsize(android.text.TextUtils.TruncateAt.END);
-        title.setText(q.empty ? h.title : Highlight.apply(h.title, q));
-        text.addView(title);
-        if (h.subtitle != null && !h.subtitle.isEmpty()) {
-            TextView sub = new TextView(ctx);
+            icon = new PanelKit.IconView(ctx, KeyIcons.GLOBE);
+            icon.setIconScale(0.4f);
+            addView(icon, new LayoutParams(PanelKit.dp(ctx, 28), PanelKit.dp(ctx, 28)));
+
+            LinearLayout text = new LinearLayout(ctx);
+            text.setOrientation(VERTICAL);
+            text.setPadding(PanelKit.dp(ctx, 6), 0, PanelKit.dp(ctx, 4), 0);
+            title = new TextView(ctx);
+            title.setTextSize(13);
+            title.setTextColor(PanelKit.FG);
+            title.setTypeface(PanelKit.font(ctx));
+            title.setSingleLine(true);
+            title.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            text.addView(title);
+            sub = new TextView(ctx);
             sub.setTextSize(10.5f);
             sub.setTextColor(PanelKit.DIM);
             sub.setTypeface(PanelKit.font(ctx));
             sub.setSingleLine(true);
             sub.setEllipsize(android.text.TextUtils.TruncateAt.END);
-            sub.setText(q.empty ? h.subtitle : Highlight.apply(h.subtitle, q));
             text.addView(sub);
-        }
-        row.addView(text, new LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            addView(text, new LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
-        if (h.file != null) {
-            TextView slash = PanelKit.chipSmall(ctx, "/", false, v -> host.insertText(h.file.getAbsolutePath()));
-            row.addView(slash, buttonLp(ctx));
-            row.addView(button(ctx, KeyIcons.PAPERCLIP, v -> host.attachFile(h.file)), buttonLp(ctx));
+            slash = PanelKit.chipSmall(ctx, "/", false, v -> host.insertText(hit.file.getAbsolutePath()));
+            addView(slash, buttonLp(ctx));
+            clip = button(ctx, KeyIcons.PAPERCLIP, v -> host.attachFile(hit.file));
+            addView(clip, buttonLp(ctx));
+            arrow = button(ctx, KeyIcons.RIGHT, v -> openHit(hit));
+            addView(arrow, buttonLp(ctx));
         }
-        if (h.file != null || h.open != null) {
-            row.addView(button(ctx, KeyIcons.RIGHT, v -> openHit(h)), buttonLp(ctx));
+
+        RowView bind(KbHit h, TextMatch.Query q) {
+            hit = h;
+            icon.setKind(iconFor(h));
+            title.setText(q.empty ? h.title : Highlight.apply(h.title, q));
+            boolean hasSub = h.subtitle != null && !h.subtitle.isEmpty();
+            sub.setVisibility(hasSub ? VISIBLE : GONE);
+            if (hasSub) sub.setText(q.empty ? h.subtitle : Highlight.apply(h.subtitle, q));
+            boolean file = h.file != null;
+            slash.setVisibility(file ? VISIBLE : GONE);
+            clip.setVisibility(file ? VISIBLE : GONE);
+            arrow.setVisibility(file || h.open != null ? VISIBLE : GONE);
+            return this;
         }
-        return row;
+    }
+
+    private final List<RowView> stripRowViews = new ArrayList<>(), listRowViews = new ArrayList<>();
+
+    private RowView rowFor(List<RowView> pool, int at, KbHit h, TextMatch.Query q) {
+        while (pool.size() <= at) pool.add(new RowView(getContext()));
+        return pool.get(at).bind(h, q);
     }
 
     private static LayoutParams buttonLp(Context ctx) {

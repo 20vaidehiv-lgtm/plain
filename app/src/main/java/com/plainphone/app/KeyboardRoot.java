@@ -113,7 +113,19 @@ final class KeyboardRoot extends LinearLayout {
     private final CandidateBar strip;
     private final View stripWrap;
     private SpellChecker speller;
-    private final java.util.Map<String, NGramModel> models = new java.util.HashMap<>();
+    /** Filled in by the loader thread, read here. */
+    private final java.util.Map<String, NGramModel> models = new java.util.concurrent.ConcurrentHashMap<>();
+    /** Languages whose word lists are being read (main thread only). */
+    private final java.util.Set<String> loading = new java.util.HashSet<>();
+    private static final java.util.concurrent.ExecutorService LOADER =
+            java.util.concurrent.Executors.newSingleThreadExecutor(r -> {
+                Thread t = new Thread(() -> {
+                    android.os.Process.setThreadPriority(android.os.Process.THREAD_PRIORITY_BACKGROUND);
+                    r.run();
+                }, "kb-language-data");
+                t.setDaemon(true);
+                return t;
+            });
     private String stripHint = "";
 
     KeyboardRoot(Context ctx, DevKeyboardView.Listener keyListener, Host host) {
@@ -204,6 +216,30 @@ final class KeyboardRoot extends LinearLayout {
             public void enter() {
                 if (composing) finishCompose();
                 else typing.onEnter();
+            }
+
+            @Override
+            public void backspaceHeld(int count) {
+                if (!composing) {
+                    typing.onBackspaceHeld(count);
+                    return;
+                }
+                // In the compose bar: a letter at first, then more and more of it, the search waits.
+                int drop = count < 8 ? 1 : count < 16 ? 2 : count < 24 ? 4 : 0;
+                if (drop == 0) {
+                    int cut = TypingController.wordCut(compose.toString());
+                    drop = cut > 0 ? cut : 1;
+                }
+                for (int i = 0; i < drop && compose.length() > 0; i++) {
+                    compose.setLength(compose.offsetByCodePoints(compose.length(), -1));
+                }
+                drawComposeText();
+            }
+
+            @Override
+            public void backspaceReleased() {
+                if (composing) drawCompose();
+                else typing.endBackspaceHold();
             }
 
             @Override
@@ -395,24 +431,61 @@ final class KeyboardRoot extends LinearLayout {
         SpellChecker sc = null;
         NGramModel nm = null;
         if (spell) {
-            nm = models.get(l.id);
-            if (nm == null) {
-                nm = new NGramModel(new AssetWords(ctx).lines(l.id));
-                models.put(l.id, nm);
-            }
-            if (nm.isEmpty()) nm = null;
-            if (speller == null) speller = new SpellChecker(new AssetWords(ctx));
             java.util.List<String> mix = new java.util.ArrayList<>();
             for (String id : Config.getKbMix(ctx).split(",")) {
                 InputLang m = InputLang.byId(id.trim());
                 if (m != null && !m.id.equals("ko") && !m.id.equals(l.id)) mix.add(m.id);
             }
+            if (speller == null) speller = new SpellChecker(new AssetWords(ctx));
+            if (!languageDataReady(l.id, mix)) {
+                // The word lists and word sequences take a second or more to read: not on the thread that
+                // draws the keys. Typing works meanwhile, without suggestions.
+                loadLanguageData(l, mix);
+                typing.configure(l.id, layout, false, Config.isKbAutocorrect(ctx), null, null);
+                stripHint = l.id.equals("vi") ? layout : l.id.equals("ko") ? "한글" : "";
+                updateStrip();
+                return;
+            }
+            nm = models.get(l.id);
+            if (nm.isEmpty()) nm = null;
             speller.setLanguages(l.id, mix);
             sc = speller;
         }
         typing.configure(l.id, layout, spell, Config.isKbAutocorrect(ctx), sc, nm);
         stripHint = l.id.equals("vi") ? layout : l.id.equals("ko") ? "한글" : "";
         updateStrip();
+    }
+
+    private boolean languageDataReady(String lang, java.util.List<String> mix) {
+        if (!models.containsKey(lang) || !speller.ready(lang)) return false;
+        for (String m : mix) if (!speller.ready(m)) return false;
+        return true;
+    }
+
+    /** Reads what {@link #configureTyping} needs for {@code l} on the loader thread, then configures again. */
+    private void loadLanguageData(InputLang l, java.util.List<String> mix) {
+        if (!loading.add(l.id)) return;
+        Context app = getContext().getApplicationContext();
+        SpellChecker checker = speller;
+        java.util.List<String> want = new java.util.ArrayList<>(mix);
+        want.add(l.id);
+        LOADER.execute(() -> {
+            try {
+                AssetWords words = new AssetWords(app);
+                if (!models.containsKey(l.id)) models.put(l.id, new NGramModel(words.lines(l.id)));
+                checker.preload(want);
+            } catch (RuntimeException | OutOfMemoryError e) {
+                android.util.Log.w("PlainKb", "language data not loaded for " + l.id, e);
+            }
+            post(() -> {
+                loading.remove(l.id);
+                InputLang now = currentLang();
+                // Stop if it still could not be read: the keys keep working without suggestions.
+                if (now.id.equals(l.id) && models.containsKey(l.id) && speller.ready(l.id)) {
+                    configureTyping(now, layoutOf(now));
+                }
+            });
+        });
     }
 
     /** The strip's contents or visibility changed. */
@@ -621,6 +694,11 @@ final class KeyboardRoot extends LinearLayout {
     }
 
     private void drawCompose() {
+        drawComposeText();
+        if (composeSession != null) composeSession.onChange(compose.toString());
+    }
+
+    private void drawComposeText() {
         if (compose.length() == 0) {
             composeText.setText(composeSession == null ? "" : composeSession.hint());
             composeText.setTextColor(PanelKit.DIM);
@@ -628,7 +706,6 @@ final class KeyboardRoot extends LinearLayout {
             composeText.setText(compose.toString());
             composeText.setTextColor(0xFFFFFFFF);
         }
-        if (composeSession != null) composeSession.onChange(compose.toString());
     }
 
     private void finishCompose() {

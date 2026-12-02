@@ -1106,6 +1106,11 @@ final class StageHome implements DevService.StateListener, StageLibrary.Host, St
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK));
     }
 
+    @Override public void openAutomation() {
+        closeOverlay();
+        activity.startActivity(new Intent(activity, AutomationActivity.class));
+    }
+
     @Override public void openSandbox() {
         closeOverlay();
         // The sandbox sits in the Dev section, so its lock covers it here too.

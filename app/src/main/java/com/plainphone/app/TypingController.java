@@ -60,6 +60,10 @@ final class TypingController {
     private SpellChecker spell;
     private NGramModel model;
     private Undo undo;
+    /** What precedes the word being composed; read from the field once per word, not on every key. */
+    private Ctx wordCtx;
+    /** Backspace is being held: the strip is not recomputed until it is let go. */
+    private boolean holding, dirty;
     private List<String> cands = new ArrayList<>();
     private List<String> tags = new ArrayList<>();
     private String note = "";
@@ -84,6 +88,7 @@ final class TypingController {
         this.autoOn = autoOn;
         this.spell = spell;
         undo = null;
+        wordCtx = null;
         refresh();
     }
 
@@ -96,6 +101,7 @@ final class TypingController {
         composeOk = compose;
         suggestOk = suggest;
         undo = null;
+        wordCtx = null;
         refresh();
     }
 
@@ -254,6 +260,7 @@ final class TypingController {
             sink.setComposing(pick);
             sink.finishComposing();
             raw.setLength(0);
+            wordCtx = null;
             sink.text(" ");
         } else {
             String word = trailingWord(sink.textBefore(48));
@@ -272,7 +279,60 @@ final class TypingController {
     void reset() {
         commitComposing();
         undo = null;
+        wordCtx = null;
         refresh();
+    }
+
+    /**
+     * Backspace kept down: {@code count} is how many repeats so far. It speeds up the longer it is held,
+     * from one letter to a few at a time to a whole word, and leaves the strip alone until
+     * {@link #endBackspaceHold}, since nobody reads suggestions that flicker past.
+     */
+    void onBackspaceHeld(int count) {
+        holding = true;
+        if (raw.length() > 0 || count < 8) {
+            backspace();
+            return;
+        }
+        undo = null;
+        if (count >= 24) {
+            int cut = wordCut(sink.textBefore(48));
+            if (cut > 0) {
+                sink.deleteBefore(cut);
+                dirty = true;
+                return;
+            }
+        }
+        sink.deleteBefore(count < 16 ? 2 : 4);
+        dirty = true;
+    }
+
+    /** Backspace was let go: bring the strip up to date. */
+    void endBackspaceHold() {
+        if (!holding) return;
+        holding = false;
+        if (dirty) {
+            dirty = false;
+            refresh();
+        }
+    }
+
+    /** How many characters a word-wise backspace removes from the end of {@code before}: spaces, then one word. */
+    static int wordCut(String before) {
+        if (before == null || before.isEmpty()) return 0;
+        int i = before.length();
+        while (i > 0 && Character.isWhitespace(before.charAt(i - 1))) i--;
+        if (i == 0) return before.length();
+        if (isWordChar(before.charAt(i - 1))) {
+            while (i > 0 && isWordChar(before.charAt(i - 1))) i--;
+        } else {
+            i--;
+        }
+        return before.length() - i;
+    }
+
+    private static boolean isWordChar(char c) {
+        return Character.isLetterOrDigit(c) || c == '\'' || c == '’' || c == '_';
     }
 
     // ----------------------------------------------------------------- internals
@@ -320,6 +380,7 @@ final class TypingController {
             sink.finishComposing();
             raw.setLength(0);
         }
+        wordCtx = null;
     }
 
     private void separate(String sep) {
@@ -402,6 +463,10 @@ final class TypingController {
 
     /** Recompute the strip and tell the host. */
     private void refresh() {
+        if (holding) {
+            dirty = true;
+            return;
+        }
         cands = new ArrayList<>();
         tags = new ArrayList<>();
         note = "";
@@ -409,7 +474,12 @@ final class TypingController {
             String d = display();
             add(d, "");
             if (assist() && lang.equals("vi")) {
-                Ctx ctx = context(sink.textBefore(80), d);
+                // The words before this one do not change while it is typed: read them once, not per key.
+                Ctx ctx = wordCtx;
+                if (ctx == null) {
+                    ctx = context(sink.textBefore(80), d);
+                    wordCtx = ctx;
+                }
                 if (!spell.known(d)) {
                     for (SpellChecker.Hit h : rank(spell.suggest(d, 6), ctx, true, 3)) add(h.word, "");
                 } else if (model != null) {
@@ -420,6 +490,7 @@ final class TypingController {
                 }
             }
         } else if (assist() && !lang.equals("ko")) {
+            wordCtx = null;
             String before = sink.textBefore(80);
             String word = trailingWord(before);
             Ctx ctx = context(before, word);
