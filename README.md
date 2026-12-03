@@ -14,7 +14,8 @@ And when you ever want to change the settings, you need to wait and solve some m
 ## Requirements
 
 - Android 8.0+
-- JDK 17
+- JDK 21
+- Python 3.12 (set `CHAQUOPY_PYTHON` if it is not found)
 
 ## Building
 

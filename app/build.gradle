@@ -8,7 +8,10 @@ plugins {
 chaquopy {
     defaultConfig {
         version "3.12"
-        buildPython "C:/Users/Tung/AppData/Local/Programs/Python/Python312/python.exe"
+        // Chaquopy finds Python 3.12 by itself. To point at a specific one, set
+        // -PbuildPython=<path> or the CHAQUOPY_PYTHON environment variable.
+        def python = project.findProperty("buildPython") ?: System.getenv("CHAQUOPY_PYTHON")
+        if (python) buildPython python
         pip {
             install "pyflakes==3.2.0"
         }
